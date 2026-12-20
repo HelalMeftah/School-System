@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Northstar Academy | School management</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17233c;
+      --muted: #78839a;
+      --line: #e9edf4;
+      --surface: #fff;
+      --canvas: #f5f7fb;
+      --blue: #4263eb;
+      --blue-pale: #edf1ff;
+      --green: #15966b;
+      --green-pale: #e8f7f1;
+      --amber: #c68412;
+      --amber-pale: #fff5df;
+      --red: #d45858;
+      --red-pale: #fff0ef;
+      --shadow: 0 8px 26px rgb(34 53 89 / 5%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 5; display: flex; width: 248px; flex-direction: column;
+      padding: 27px 17px 19px; background: var(--surface); border-right: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 32px; }
+    .brand-mark {
+      display: grid; width: 39px; height: 39px; place-items: center; color: white; border-radius: 12px;
+      background: linear-gradient(145deg, #5776f7, #3453d8); box-shadow: 0 6px 13px rgb(66 99 235 / 25%);
+    }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font-weight: 750; letter-spacing: -.5px; font-size: 15px; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .nav-label { padding: 0 12px 10px; color: #a0a9ba; font-size: 10px; font-weight: 750; letter-spacing: 1.15px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: 0;
+      border-radius: 9px; color: #66728a; background: transparent; text-align: left; font-size: 13px; font-weight: 550;
+      transition: background .16s ease, color .16s ease;
+    }
+    .nav-link:hover { color: var(--blue); background: #f5f7ff; }
+    .nav-link.active { color: var(--blue); background: var(--blue-pale); font-weight: 700; }
+    .nav-link svg { width: 18px; height: 18px; flex: 0 0 auto; stroke: currentColor; }
+    .nav-count { margin-left: auto; color: #97a1b3; font-size: 11px; }
+    .sidebar-bottom { margin-top: auto; }
+    .term-card { margin: 0 3px 16px; padding: 15px; border: 1px solid #e8ecf5; border-radius: 12px; background: #fafbfe; }
+    .term-card .term-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .term-card .term-chip { padding: 4px 7px; color: var(--green); border-radius: 6px; background: var(--green-pale); font-size: 9px; }
+    .term-card p { margin: 7px 0 12px; color: var(--muted); font-size: 11px; }
+    .progress-track { height: 5px; overflow: hidden; border-radius: 9px; background: #e8ecf4; }
+    .progress-track span { display: block; width: 64%; height: 100%; border-radius: inherit; background: var(--blue); }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 12px 8px 0; border-top: 1px solid var(--line); }
+    .avatar { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #4e5e9d; background: #e7eaff; font-size: 11px; font-weight: 750; }
+    .profile strong { display: block; font-size: 12px; }
+    .profile small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .main { width: calc(100% - 248px); min-width: 0; margin-left: 248px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 4; display: flex; height: 72px; align-items: center; justify-content: space-between;
+      padding: 0 36px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 92%); backdrop-filter: blur(12px);
+    }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .breadcrumb strong { color: var(--ink); font-weight: 650; }
+    .topbar-actions { display: flex; align-items: center; gap: 12px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 10px; left: 11px; width: 16px; height: 16px; color: #929cb0; }
+    .search-input { width: 230px; height: 37px; padding: 0 12px 0 35px; border: 1px solid var(--line); border-radius: 8px; outline: 0; background: #fbfcfe; color: var(--ink); font-size: 12px; }
+    .search-input:focus { border-color: #9babff; box-shadow: 0 0 0 3px rgb(66 99 235 / 9%); }
+    .icon-button { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: white; color: #657189; }
+    .icon-button svg { width: 17px; height: 17px; stroke: currentColor; }
+    .top-profile { display: flex; align-items: center; gap: 8px; padding-left: 2px; }
+    .top-profile .avatar { width: 33px; height: 33px; }
+    .page { max-width: 1440px; margin: auto; padding: 31px 36px 44px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
+    .eyebrow { margin-bottom: 7px; color: var(--blue); font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(22px, 2.4vw, 29px); letter-spacing: -.9px; line-height: 1.2; }
+    .subheading { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+    .primary-button {
+      display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
+      border: 0; border-radius: 8px; color: white; background: var(--blue); box-shadow: 0 4px 9px rgb(66 99 235 / 17%);
+      font-size: 12px; font-weight: 650; transition: background .15s ease, transform .15s ease;
+    }
+    .primary-button:hover { background: #3453d8; transform: translateY(-1px); }
+    .primary-button svg { width: 16px; height: 16px; stroke: currentColor; }
+    .secondary-button { min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; color: #647089; background: white; font-size: 11px; font-weight: 600; }
+    .secondary-button:hover { border-color: #bdc8ff; color: var(--blue); }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 18px; }
+    .stat-card, .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+    .stat-card { min-height: 127px; padding: 17px 18px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 550; }
+    .stat-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 9px; }
+    .stat-icon svg { width: 17px; height: 17px; stroke: currentColor; }
+    .stat-icon.blue { color: var(--blue); background: var(--blue-pale); }
+    .stat-icon.green { color: var(--green); background: var(--green-pale); }
+    .stat-icon.amber { color: var(--amber); background: var(--amber-pale); }
+    .stat-icon.purple { color: #8056c7; background: #f2ebff; }
+    .stat-value { margin-top: 11px; font-size: 25px; font-weight: 750; letter-spacing: -.8px; }
+    .stat-foot { display: flex; align-items: center; gap: 5px; margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .stat-foot .positive { color: var(--green); font-weight: 700; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(275px, .9fr); gap: 17px; }
+    .panel { min-width: 0; padding: 19px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 17px; }
+    .panel-heading h2 { margin: 0; font-size: 13px; letter-spacing: -.1px; }
+    .panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .panel-heading select { max-width: 120px; height: 31px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; color: #657189; background: white; font-size: 10px; }
+    .chart-wrap { height: 198px; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-label { fill: #929cb0; font-size: 9px; font-family: inherit; }
+    .attendance-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 13px; }
+    .attendance-head strong { font-size: 24px; letter-spacing: -.8px; }
+    .attendance-head span { color: var(--muted); font-size: 10px; }
+    .attendance-ring { display: flex; align-items: center; gap: 14px; padding: 12px 0 15px; }
+    .ring { position: relative; display: grid; width: 96px; height: 96px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: conic-gradient(var(--blue) 0 88%, #edf0f6 88% 100%); }
+    .ring::before { position: absolute; width: 72px; height: 72px; border-radius: 50%; background: white; content: ""; }
+    .ring span { position: relative; z-index: 1; font-size: 17px; font-weight: 750; }
+    .legend { display: grid; gap: 9px; color: #707c92; font-size: 10px; }
+    .legend div { display: flex; align-items: center; gap: 7px; }
+    .legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .legend div:nth-child(2) i { background: #b6c1d5; }
+    .legend div:nth-child(3) i { background: #efb74f; }
+    .legend b { margin-left: auto; color: var(--ink); font-size: 10px; }
+    .mini-progress { margin: 12px 0 0; padding-top: 13px; border-top: 1px solid var(--line); }
+    .mini-progress div { display: flex; justify-content: space-between; margin-bottom: 7px; color: #758097; font-size: 10px; }
+    .mini-progress strong { color: var(--ink); }
+    .mini-progress .progress-track span { width: 88%; background: linear-gradient(90deg, #4869ed, #86a0ff); }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(275px, .9fr); gap: 17px; margin-top: 17px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 0 10px 11px; color: #929cb0; border-bottom: 1px solid var(--line); font-size: 9px; font-weight: 650; letter-spacing: .5px; text-transform: uppercase; }
+    td { padding: 12px 10px; border-bottom: 1px solid #f0f2f7; color: #59667e; font-size: 10px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .person-cell { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 650; }
+    .person-cell .avatar { width: 29px; height: 29px; font-size: 9px; }
+    .person-cell > svg { width: 29px; height: 29px; flex: 0 0 auto; padding: 6px; border-radius: 9px; color: var(--blue); background: var(--blue-pale); }
+    .person-cell small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; font-weight: 400; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 650; }
+    .badge::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .badge.present, .badge.active, .badge.published { color: var(--green); background: var(--green-pale); }
+    .badge.late, .badge.pending { color: var(--amber); background: var(--amber-pale); }
+    .badge.absent, .badge.inactive { color: var(--red); background: var(--red-pale); }
+    .badge.neutral { color: #67748c; background: #f0f2f7; }
+    .action-link { border: 0; color: var(--blue); background: transparent; font-size: 10px; font-weight: 650; }
+    .activity-list { display: grid; }
+    .activity-item { display: flex; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f0f2f7; }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 9px; color: var(--blue); background: var(--blue-pale); }
+    .activity-icon svg { width: 15px; height: 15px; stroke: currentColor; }
+    .activity-item strong { display: block; color: #36435b; font-size: 10px; font-weight: 650; line-height: 1.5; }
+    .activity-item small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; }
+    .toolbar p { margin: 0; color: var(--muted); font-size: 11px; }
+    .toolbar select { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; color: #66728a; background: white; font-size: 11px; }
+    .empty-state { padding: 30px; color: var(--muted); text-align: center; font-size: 12px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 10; padding: 12px 16px; border-radius: 9px; color: white; background: #233451; box-shadow: var(--shadow); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgb(22 33 53 / 38%); }
+    .modal { width: min(440px, 100%); padding: 23px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 20px 70px rgb(25 39 69 / 20%); }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 19px; }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .modal-head p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+    .modal-close { width: 30px; height: 30px; border: 0; border-radius: 7px; color: #78839a; background: #f4f6fa; font-size: 19px; line-height: 1; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .form-field { display: grid; gap: 6px; }
+    .form-field.wide { grid-column: 1 / -1; }
+    .form-field label { color: #59667e; font-size: 10px; font-weight: 650; }
+    .form-field input, .form-field select { width: 100%; height: 37px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: none; color: var(--ink); background: white; font-size: 11px; }
+    .form-field input:focus, .form-field select:focus { border-color: #9babff; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 19px; }
+    .mobile-nav { display: none; }
+    @media (max-width: 1100px) {
+      .sidebar { width: 220px; }
+      .main { width: calc(100% - 220px); margin-left: 220px; }
+      .page { padding-right: 24px; padding-left: 24px; }
+      .topbar { padding-right: 24px; padding-left: 24px; }
+      .stats-grid { gap: 10px; }
+      .stat-card { padding: 15px 13px; }
+    }
+    @media (max-width: 850px) {
+      .sidebar { width: 68px; align-items: center; padding: 20px 8px; }
+      .brand { padding: 0 0 27px; }
+      .brand-copy, .nav-label, .nav-link span, .nav-count, .term-card, .profile-copy { display: none; }
+      .nav-list { width: 100%; }
+      .nav-link { justify-content: center; padding: 12px 0; }
+      .nav-link svg { width: 20px; height: 20px; }
+      .sidebar-bottom { width: 100%; }
+      .profile { justify-content: center; padding: 13px 0 0; }
+      .main { width: calc(100% - 68px); margin-left: 68px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-grid, .lower-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .sidebar { display: none; }
+      .main { width: 100%; margin: 0; padding-bottom: 62px; }
+      .topbar { height: 58px; padding: 0 15px; }
+      .top-profile, .icon-button { display: none; }
+      .search-input { width: min(48vw, 220px); height: 34px; }
+      .page { padding: 23px 15px 30px; }
+      .page-heading { align-items: flex-start; margin-bottom: 19px; }
+      .page-heading .primary-button { min-height: 35px; padding: 0 10px; font-size: 10px; }
+      .page-heading .primary-button svg { width: 14px; }
+      .subheading { max-width: 255px; font-size: 11px; line-height: 1.5; }
+      .stats-grid { gap: 9px; margin-bottom: 12px; }
+      .stat-card { min-height: 113px; padding: 13px; }
+      .stat-label { max-width: 105px; font-size: 10px; }
+      .stat-icon { width: 29px; height: 29px; }
+      .stat-value { margin-top: 9px; font-size: 22px; }
+      .panel { padding: 15px 13px; }
+      .dashboard-grid, .lower-grid { gap: 12px; }
+      .lower-grid { margin-top: 12px; }
+      .chart-wrap { height: 170px; }
+      .mobile-nav {
+        position: fixed; inset: auto 0 0; z-index: 8; display: flex; justify-content: space-around; padding: 7px 4px max(7px, env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line); background: rgb(255 255 255 / 97%);
+      }
+      .mobile-nav button { display: grid; min-width: 48px; gap: 3px; justify-items: center; padding: 4px 5px; border: 0; color: #8390a6; background: transparent; font-size: 8px; }
+      .mobile-nav button.active { color: var(--blue); font-weight: 700; }
+      .mobile-nav svg { width: 17px; height: 17px; stroke: currentColor; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5 12 4l9 5.5-9 5.5-9-5.5Z"/><path d="M6.5 12v4.5c3.4 2.5 7.6 2.5 11 0V12M21 10v6"/></svg></div>
+        <div class="brand-copy"><div class="brand-name">Northstar Academy</div><div class="brand-caption">School management</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" id="sidebar-nav"></nav>
+      <div class="sidebar-bottom">
+        <div class="term-card"><div class="term-top"><span>Academic year</span><span class="term-chip">ACTIVE</span></div><p>2025 – 2026 · Spring term</p><div class="progress-track"><span></span></div></div>
+        <div class="profile"><div class="avatar">AM</div><div class="profile-copy"><strong>Alex Morgan</strong><small>School administrator</small></div></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Northstar Academy <span aria-hidden="true"> / </span> <strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-actions">
+          <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="search" class="search-input" type="search" placeholder="Search students..." aria-label="Search current view"></label>
+          <button class="icon-button" type="button" aria-label="Notifications" id="notifications"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button>
+          <div class="top-profile"><div class="avatar">AM</div></div>
+        </div>
+      </header>
+      <div class="page" id="page-content"></div>
+    </main>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation"></nav>
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const icons = {
+      overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+      students: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/>',
+      teachers: '<path d="M4 20v-1a6 6 0 0 1 12 0v1M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 4h4M19 2v4M18 14a5 5 0 0 1 3 4.6V20"/>',
+      classes: '<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H20v15H5.5A2.5 2.5 0 0 0 3 20.5v-15ZM3 17.5A2.5 2.5 0 0 1 5.5 15H20M8 7h8M8 10h6"/>',
+      attendance: '<path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/><path d="m8 14 2.2 2.2L16 11"/>',
+      grades: '<path d="M4 19V5M4 19h17M8 15l4-4 3 2 5-7"/><path d="M17 6h3v3"/>',
+      records: '<path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 12h8M8 16h8"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+    };
+    const navItems = [
+      { id: 'overview', label: 'Overview', icon: 'overview' },
+      { id: 'students', label: 'Students', icon: 'students', count: '842' },
+      { id: 'teachers', label: 'Teachers', icon: 'teachers', count: '48' },
+      { id: 'classes', label: 'Classes', icon: 'classes' },
+      { id: 'attendance', label: 'Attendance', icon: 'attendance' },
+      { id: 'grades', label: 'Grades', icon: 'grades' },
+      { id: 'records', label: 'Academic records', icon: 'records' }
+    ];
+    const icon = (name, className = '') => `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+    const students = [
+      { name: 'Olivia Bennett', id: 'STU-2401', grade: 'Grade 10', section: 'A', email: 'olivia.bennett@northstar.edu', attendance: 'Present', initials: 'OB', color: '#e8edff' },
+      { name: 'Ethan Carter', id: 'STU-2398', grade: 'Grade 9', section: 'B', email: 'ethan.carter@northstar.edu', attendance: 'Present', initials: 'EC', color: '#e8f7f1' },
+      { name: 'Amelia Brooks', id: 'STU-2385', grade: 'Grade 11', section: 'A', email: 'amelia.brooks@northstar.edu', attendance: 'Late', initials: 'AB', color: '#fff3df' },
+      { name: 'Noah Mitchell', id: 'STU-2372', grade: 'Grade 8', section: 'C', email: 'noah.mitchell@northstar.edu', attendance: 'Present', initials: 'NM', color: '#f5eaff' },
+      { name: 'Sophia Reed', id: 'STU-2366', grade: 'Grade 10', section: 'B', email: 'sophia.reed@northstar.edu', attendance: 'Absent', initials: 'SR', color: '#ffe9e8' },
+      { name: 'Lucas Foster', id: 'STU-2359', grade: 'Grade 12', section: 'A', email: 'lucas.foster@northstar.edu', attendance: 'Present', initials: 'LF', color: '#e3f2f4' }
+    ];
+    const teachers = [
+      { name: 'Sarah Johnson', id: 'TCH-102', subject: 'Mathematics', email: 'sarah.johnson@northstar.edu', classes: 4, status: 'Active', initials: 'SJ', color: '#e8edff' },
+      { name: 'David Wilson', id: 'TCH-098', subject: 'Physics', email: 'david.wilson@northstar.edu', classes: 3, status: 'Active', initials: 'DW', color: '#e8f7f1' },
+      { name: 'Emily Chen', id: 'TCH-094', subject: 'English Literature', email: 'emily.chen@northstar.edu', classes: 5, status: 'Active', initials: 'EC', color: '#fff3df' },
+      { name: 'Michael Davis', id: 'TCH-091', subject: 'History', email: 'michael.davis@northstar.edu', classes: 3, status: 'Active', initials: 'MD', color: '#f5eaff' },
+      { name: 'Priya Patel', id: 'TCH-087', subject: 'Biology', email: 'priya.patel@northstar.edu', classes: 4, status: 'Active', initials: 'PP', color: '#ffe9e8' }
+    ];
+    const classes = [
+      { name: 'Advanced Mathematics', code: 'MAT-10A', teacher: 'Sarah Johnson', grade: 'Grade 10', room: 'Room 204', students: 28, schedule: 'Mon, Wed, Fri · 9:00 AM' },
+      { name: 'Physics Fundamentals', code: 'PHY-09B', teacher: 'David Wilson', grade: 'Grade 9', room: 'Lab 3', students: 24, schedule: 'Tue, Thu · 10:30 AM' },
+      { name: 'English Literature', code: 'ENG-11A', teacher: 'Emily Chen', grade: 'Grade 11', room: 'Room 118', students: 26, schedule: 'Mon, Wed · 1:00 PM' },
+      { name: 'World History', code: 'HIS-08C', teacher: 'Michael Davis', grade: 'Grade 8', room: 'Room 306', students: 22, schedule: 'Tue, Thu, Fri · 11:15 AM' },
+      { name: 'Biology & Life Sciences', code: 'BIO-10B', teacher: 'Priya Patel', grade: 'Grade 10', room: 'Lab 1', students: 25, schedule: 'Mon, Thu · 2:00 PM' }
+    ];
+    const grades = [
+      { subject: 'Mathematics', class: 'Grade 10 · Section A', teacher: 'Sarah Johnson', average: 'A− · 91%', updated: 'Today, 9:42 AM', status: 'Published' },
+      { subject: 'English Literature', class: 'Grade 11 · Section A', teacher: 'Emily Chen', average: 'B+ · 87%', updated: 'Today, 8:16 AM', status: 'Published' },
+      { subject: 'Physics', class: 'Grade 9 · Section B', teacher: 'David Wilson', average: 'B · 83%', updated: 'Yesterday', status: 'Published' },
+      { subject: 'Biology', class: 'Grade 10 · Section B', teacher: 'Priya Patel', average: 'A · 94%', updated: 'Yesterday', status: 'Pending' },
+      { subject: 'World History', class: 'Grade 8 · Section C', teacher: 'Michael Davis', average: 'B+ · 88%', updated: 'Dec 15, 2025', status: 'Published' }
+    ];
+    const records = [
+      { student: 'Olivia Bennett', type: 'Transcript', detail: 'Semester 1 · Grade 10', date: 'Dec 18, 2025', status: 'Published', initials: 'OB' },
+      { student: 'Ethan Carter', type: 'Report card', detail: 'Quarter 2 · Grade 9', date: 'Dec 17, 2025', status: 'Published', initials: 'EC' },
+      { student: 'Amelia Brooks', type: 'Achievement', detail: 'Science fair · 1st place', date: 'Dec 16, 2025', status: 'Published', initials: 'AB' },
+      { student: 'Noah Mitchell', type: 'Transcript', detail: 'Semester 1 · Grade 8', date: 'Dec 14, 2025', status: 'Pending', initials: 'NM' },
+      { student: 'Sophia Reed', type: 'Enrollment', detail: 'Grade 10 · Section B', date: 'Dec 12, 2025', status: 'Published', initials: 'SR' }
+    ];
+    const attendance = students.slice(0, 5).map((student, index) => ({ student, status: student.attendance, time: ['8:02 AM', '8:07 AM', '8:18 AM', '8:11 AM', '—'][index] }));
+    let activeView = 'overview';
+    let searchQuery = '';
+    let toastTimer;
+
+    const viewCopy = {
+      overview: ['Good morning, Alex 👋', 'Here’s what’s happening across your school today.'],
+      students: ['Students', 'Manage enrollment, student profiles, and class assignments.'],
+      teachers: ['Teachers', 'Your teaching team, subjects, and classroom assignments.'],
+      classes: ['Classes', 'Keep class schedules, teachers, and rosters organized.'],
+      attendance: ['Attendance', 'Track daily attendance and follow up on absences.'],
+      grades: ['Grades', 'Review class performance and published grade reports.'],
+      records: ['Academic records', 'Student transcripts, report cards, and achievements.']
+    };
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    const initialsFor = (name) => String(name).trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+    const navMarkup = (mobile = false) => navItems.map((item) => mobile
+      ? `<button type="button" data-view="${item.id}" aria-label="${item.label}" class="${activeView === item.id ? 'active' : ''}">${icon(item.icon)}<span>${item.id === 'overview' ? 'Home' : item.label.split(' ')[0]}</span></button>`
+      : `<button type="button" data-view="${item.id}" aria-label="${item.label}" title="${item.label}" class="nav-link ${activeView === item.id ? 'active' : ''}">${icon(item.icon)}<span>${item.label}</span>${item.count ? `<small class="nav-count">${item.count}</small>` : ''}</button>`
+    ).join('');
+    function renderNav() {
+      document.getElementById('sidebar-nav').innerHTML = navMarkup();
+      document.getElementById('mobile-nav').innerHTML = navMarkup(true);
+      document.getElementById('breadcrumb-current').textContent = navItems.find((item) => item.id === activeView)?.label ?? 'Overview';
+    }
+    function heading() {
+      const [title, subtitle] = viewCopy[activeView];
+      const actionLabel = ({ overview: 'Add student', students: 'Add student', teachers: 'Add teacher', classes: 'Create class', attendance: 'Mark attendance', grades: 'Add grade', records: 'Add record' })[activeView];
+      const today = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
+      return `<div class="page-heading"><div><div class="eyebrow">${activeView === 'overview' ? today : 'School directory'}</div><h1>${title}</h1><p class="subheading">${subtitle}</p></div><button class="primary-button" type="button" data-add>${icon('plus')}${actionLabel}</button></div>`;
+    }
+    const avatar = (name, color = '#e8edff') => `<span class="avatar" style="background:${esc(color)}">${esc(initialsFor(name))}</span>`;
+    const badge = (text) => `<span class="badge ${esc(String(text).toLowerCase().replace(/\s+/g, '-'))}">${esc(text)}</span>`;
+    function overviewMarkup() {
+      return `
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">Total students</span><span class="stat-icon blue">${icon('students')}</span></div><div class="stat-value">${842 + Math.max(0, students.length - 6)}</div><div class="stat-foot"><span class="positive">↑ 4.8%</span> <span>vs. last semester</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">Teaching staff</span><span class="stat-icon green">${icon('teachers')}</span></div><div class="stat-value">${48 + Math.max(0, teachers.length - 5)}</div><div class="stat-foot"><span class="positive">↑ 2 new</span> <span>this academic year</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">Active classes</span><span class="stat-icon amber">${classes.length + 36}</span></div><div class="stat-value">${classes.length + 36}</div><div class="stat-foot"><span>Across 12 grade levels</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-label">Attendance today</span><span class="stat-icon purple">${icon('attendance')}</span></div><div class="stat-value">88<span style="font-size:15px">%</span></div><div class="stat-foot"><span class="positive">↑ 1.2%</span> <span>from last week</span></div></article>
+        </div>
+        <div class="dashboard-grid">
+          <section class="panel"><div class="panel-heading"><div><h2>Attendance overview</h2><p>Student attendance over the last 7 months</p></div><select aria-label="Attendance chart range"><option>Last 7 months</option><option>Last 30 days</option></select></div>
+            <div class="chart-wrap"><svg viewBox="0 0 620 195" role="img" aria-label="Attendance trend from June through December">
+              <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5575f3" stop-opacity=".18"/><stop offset="1" stop-color="#5575f3" stop-opacity="0"/></linearGradient></defs>
+              <g stroke="#edf0f5" stroke-width="1"><path d="M43 22H605M43 60H605M43 98H605M43 136H605"/></g>
+              <g class="chart-label"><text x="5" y="25">100%</text><text x="11" y="63">90%</text><text x="11" y="101">80%</text><text x="11" y="139">70%</text><text x="47" y="177">Jun</text><text x="135" y="177">Jul</text><text x="224" y="177">Aug</text><text x="312" y="177">Sep</text><text x="401" y="177">Oct</text><text x="490" y="177">Nov</text><text x="577" y="177">Dec</text></g>
+              <path d="M53 113 C84 92 103 83 142 91 S196 118 230 82 S283 63 319 75 S369 109 406 69 S459 41 493 59 S546 81 582 39 L582 150 L53 150Z" fill="url(#chartFill)"/>
+              <path d="M53 113 C84 92 103 83 142 91 S196 118 230 82 S283 63 319 75 S369 109 406 69 S459 41 493 59 S546 81 582 39" fill="none" stroke="#4c6df0" stroke-width="3" stroke-linecap="round"/>
+              <g fill="#fff" stroke="#4c6df0" stroke-width="2"><circle cx="53" cy="113" r="4"/><circle cx="142" cy="91" r="4"/><circle cx="230" cy="82" r="4"/><circle cx="319" cy="75" r="4"/><circle cx="406" cy="69" r="4"/><circle cx="493" cy="59" r="4"/><circle cx="582" cy="39" r="4"/></g>
+            </svg></div>
+          </section>
+          <section class="panel"><div class="panel-heading"><div><h2>Today’s attendance</h2><p>School-wide check-in summary</p></div><button class="secondary-button" type="button" data-view="attendance">View details</button></div>
+            <div class="attendance-head"><strong>88%</strong><span>742 of 842 students</span></div>
+            <div class="attendance-ring"><div class="ring"><span>88%</span></div><div class="legend"><div><i></i>Present <b>742</b></div><div><i></i>Absent <b>68</b></div><div><i></i>Late <b>32</b></div></div></div>
+            <div class="mini-progress"><div><span>Daily attendance goal</span><strong>88 / 95%</strong></div><div class="progress-track"><span></span></div></div>
+          </section>
+        </div>
+        <div class="lower-grid">
+          <section class="panel"><div class="panel-heading"><div><h2>Recent students</h2><p>Quick look at your student directory</p></div><button class="secondary-button" type="button" data-view="students">View all students</button></div>${studentTable(students.slice(0, 4), true)}</section>
+          <section class="panel"><div class="panel-heading"><div><h2>Recent activity</h2><p>Latest updates from your school</p></div></div>
+            <div class="activity-list">
+              <div class="activity-item"><span class="activity-icon">${icon('records')}</span><div><strong>New report cards published for Grade 9</strong><small>Today at 10:24 AM · Emily Chen</small></div></div>
+              <div class="activity-item"><span class="activity-icon">${icon('students')}</span><div><strong>3 new students enrolled this week</strong><small>Today at 9:15 AM · Administration</small></div></div>
+              <div class="activity-item"><span class="activity-icon">${icon('grades')}</span><div><strong>Mathematics grades are ready to review</strong><small>Yesterday at 4:32 PM · Sarah Johnson</small></div></div>
+              <div class="activity-item"><span class="activity-icon">${icon('attendance')}</span><div><strong>Weekly attendance summary is available</strong><small>Yesterday at 8:00 AM · System update</small></div></div>
+            </div>
+          </section>
+        </div>`;
+    }
+    function studentTable(items, compact = false) {
+      if (!items.length) return '<div class="empty-state">No students match your search.</div>';
+      return `<div class="table-scroll"><table><thead><tr><th>Student</th><th>Student ID</th><th>Grade</th><th>Attendance</th>${compact ? '<th></th>' : '<th>Email</th>'}</tr></thead><tbody>${items.map((student) => `<tr><td><div class="person-cell">${avatar(student.name, student.color)}<span>${esc(student.name)}<small>Section ${esc(student.section ?? 'A')}</small></span></div></td><td>${esc(student.id)}</td><td>${esc(student.grade)}</td><td>${badge(student.attendance ?? 'Present')}</td><td>${compact ? `<button class="action-link" type="button" data-view="students">Profile</button>` : esc(student.email)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function peopleTable(items, kind) {
+      if (!items.length) return '<div class="empty-state">No matching records found.</div>';
+      if (kind === 'teachers') return `<div class="table-scroll"><table><thead><tr><th>Teacher</th><th>Staff ID</th><th>Subject</th><th>Classes</th><th>Status</th></tr></thead><tbody>${items.map((teacher) => `<tr><td><div class="person-cell">${avatar(teacher.name, teacher.color)}<span>${esc(teacher.name)}<small>${esc(teacher.email)}</small></span></div></td><td>${esc(teacher.id)}</td><td>${esc(teacher.subject)}</td><td>${esc(teacher.classes)}</td><td>${badge(teacher.status)}</td></tr>`).join('')}</tbody></table></div>`;
+      return `<div class="table-scroll"><table><thead><tr><th>Class</th><th>Class ID</th><th>Teacher</th><th>Room</th><th>Students</th><th>Schedule</th></tr></thead><tbody>${items.map((entry) => `<tr><td><div class="person-cell">${icon('classes')}<span>${esc(entry.name)}<small>${esc(entry.grade)}</small></span></div></td><td>${esc(entry.code)}</td><td>${esc(entry.teacher)}</td><td>${esc(entry.room)}</td><td>${esc(entry.students)}</td><td>${esc(entry.schedule)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function attendanceTable(items) {
+      if (!items.length) return '<div class="empty-state">No attendance records match your search.</div>';
+      return `<div class="table-scroll"><table><thead><tr><th>Student</th><th>Class</th><th>Check-in</th><th>Status</th><th>Update</th></tr></thead><tbody>${items.map((entry, index) => `<tr><td><div class="person-cell">${avatar(entry.student.name, entry.student.color)}<span>${esc(entry.student.name)}<small>${esc(entry.student.id)}</small></span></div></td><td>${esc(entry.student.grade)} · ${esc(entry.student.section ?? 'A')}</td><td>${esc(entry.time)}</td><td>${badge(entry.status)}</td><td><button class="action-link" type="button" data-attendance="${index}">${entry.status === 'Present' ? 'Mark absent' : 'Mark present'}</button></td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function gradeTable(items) {
+      if (!items.length) return '<div class="empty-state">No grade reports match your search.</div>';
+      return `<div class="table-scroll"><table><thead><tr><th>Subject</th><th>Class</th><th>Teacher</th><th>Class average</th><th>Updated</th><th>Status</th></tr></thead><tbody>${items.map((entry) => `<tr><td><div class="person-cell">${icon('grades')}<span>${esc(entry.subject)}</span></div></td><td>${esc(entry.class)}</td><td>${esc(entry.teacher)}</td><td><strong style="color:#33415a">${esc(entry.average)}</strong></td><td>${esc(entry.updated)}</td><td>${badge(entry.status)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function recordsTable(items) {
+      if (!items.length) return '<div class="empty-state">No academic records match your search.</div>';
+      return `<div class="table-scroll"><table><thead><tr><th>Student</th><th>Record type</th><th>Details</th><th>Date</th><th>Status</th></tr></thead><tbody>${items.map((entry) => `<tr><td><div class="person-cell">${avatar(entry.student)}<span>${esc(entry.student)}<small>${esc(entry.initials)}</small></span></div></td><td>${esc(entry.type)}</td><td>${esc(entry.detail)}</td><td>${esc(entry.date)}</td><td>${badge(entry.status)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function filtered(items, fields) {
+      const query = searchQuery.trim().toLowerCase();
+      return query ? items.filter((item) => fields.some((field) => String(item[field] ?? '').toLowerCase().includes(query))) : items;
+    }
+    function listMarkup() {
+      const detail = {
+        students: ['Student directory', 'All enrolled students and their current attendance status.', studentTable(filtered(students, ['name', 'id', 'grade', 'email', 'section', 'attendance']))],
+        teachers: ['Faculty directory', 'Teaching staff, subjects, and active classroom assignments.', peopleTable(filtered(teachers, ['name', 'id', 'subject', 'email']), 'teachers')],
+        classes: ['Class schedule', 'Current courses, class rosters, and weekly schedules.', peopleTable(filtered(classes, ['name', 'code', 'teacher', 'grade', 'room', 'schedule']), 'classes')],
+        attendance: ['Daily check-in', `Attendance records for ${new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}.`, attendanceTable(searchQuery ? attendance.filter((entry) => [entry.student.name, entry.student.id, entry.student.grade, entry.status].some((value) => String(value).toLowerCase().includes(searchQuery.toLowerCase()))) : attendance)],
+        grades: ['Grade reports', 'Class averages and the latest report publication status.', gradeTable(filtered(grades, ['subject', 'class', 'teacher', 'average', 'status']))],
+        records: ['Student academic records', 'Official transcripts, report cards, and student achievements.', recordsTable(filtered(records, ['student', 'type', 'detail', 'date', 'status']))]
+      }[activeView];
+      const counts = { students: students.length, teachers: teachers.length, classes: classes.length, attendance: attendance.length, grades: grades.length, records: records.length };
+      return `<section class="panel"><div class="panel-heading"><div><h2>${detail[0]}</h2><p>${detail[1]}</p></div><span class="badge neutral">${counts[activeView]} records</span></div><div class="toolbar"><p>Academic year 2025–2026 · Spring term</p><select aria-label="Filter by academic year"><option>All records</option><option>2025–2026</option></select></div>${detail[2]}</section>`;
+    }
+    function render() {
+      renderNav();
+      const page = document.getElementById('page-content');
+      page.innerHTML = `${heading()}${activeView === 'overview' ? overviewMarkup() : listMarkup()}`;
+      document.getElementById('search').placeholder = activeView === 'overview' ? 'Search students...' : `Search ${activeView === 'records' ? 'records' : activeView}...`;
+      document.getElementById('search').value = searchQuery;
+    }
+    const formConfig = {
+      students: { title: 'Add a student', fields: [['name', 'Full name', 'text', 'e.g. Maya Thompson'], ['id', 'Student ID', 'text', 'e.g. STU-2407'], ['grade', 'Grade', 'select', ['Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']], ['section', 'Section', 'select', ['A', 'B', 'C']], ['email', 'Email address', 'email', 'student@northstar.edu']] },
+      teachers: { title: 'Add a teacher', fields: [['name', 'Full name', 'text', 'e.g. Jordan Lee'], ['id', 'Staff ID', 'text', 'e.g. TCH-105'], ['subject', 'Subject', 'text', 'e.g. Chemistry'], ['email', 'Email address', 'email', 'teacher@northstar.edu']] },
+      classes: { title: 'Create a class', fields: [['name', 'Class name', 'text', 'e.g. Chemistry'], ['code', 'Class ID', 'text', 'e.g. CHE-10A'], ['teacher', 'Teacher', 'text', 'Teacher name'], ['grade', 'Grade', 'select', ['Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']], ['room', 'Room', 'text', 'e.g. Lab 2'], ['students', 'Students enrolled', 'number', '24']] },
+      attendance: { title: 'Mark attendance', fields: [['student', 'Student name', 'text', 'Student full name'], ['status', 'Attendance status', 'select', ['Present', 'Late', 'Absent']], ['time', 'Check-in time', 'text', 'e.g. 8:15 AM']] },
+      grades: { title: 'Add a grade report', fields: [['subject', 'Subject', 'text', 'e.g. Chemistry'], ['class', 'Class', 'text', 'e.g. Grade 10 · Section A'], ['teacher', 'Teacher', 'text', 'Teacher name'], ['average', 'Class average', 'text', 'e.g. A− · 91%'], ['status', 'Status', 'select', ['Published', 'Pending']]] },
+      records: { title: 'Add an academic record', fields: [['student', 'Student name', 'text', 'Student full name'], ['type', 'Record type', 'select', ['Transcript', 'Report card', 'Achievement', 'Enrollment']], ['detail', 'Details', 'text', 'e.g. Semester 1 · Grade 10'], ['date', 'Date', 'text', 'e.g. Dec 20, 2025'], ['status', 'Status', 'select', ['Published', 'Pending']]] }
+    };
+    function openModal() {
+      const formView = activeView === 'overview' ? 'students' : activeView;
+      const config = formConfig[formView];
+      const fieldMarkup = config.fields.map(([name, label, type, value], index) => {
+        const wide = type === 'email' || name === 'name' || (formView === 'records' && name === 'detail') ? ' wide' : '';
+        const control = type === 'select'
+          ? `<select id="field-${name}" name="${name}" required>${value.map((option) => `<option>${esc(option)}</option>`).join('')}</select>`
+          : `<input id="field-${name}" name="${name}" type="${type}" placeholder="${esc(value)}" ${type === 'number' ? 'min="0"' : ''} ${index === 0 || name === 'id' ? 'required' : ''}>`;
+        return `<div class="form-field${wide}"><label for="field-${name}">${label}</label>${control}</div>`;
+      }).join('');
+      document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" data-dismiss><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><h2 id="modal-title">${config.title}</h2><p>Enter the details below to update your school directory.</p></div><button class="modal-close" type="button" aria-label="Close dialog" data-close>×</button></div><form id="record-form"><div class="form-grid">${fieldMarkup}</div><div class="modal-actions"><button class="secondary-button" type="button" data-close>Cancel</button><button class="primary-button" type="submit">Save record</button></div></form></section></div>`;
+      document.querySelector('#field-name, #field-student')?.focus();
+    }
+    function saveForm(event) {
+      event.preventDefault();
+      const view = activeView === 'overview' ? 'students' : activeView;
+      const data = Object.fromEntries(new FormData(event.target).entries());
+      if (view === 'students') {
+        const name = data.name.trim();
+        students.unshift({ ...data, name, initials: initialsFor(name), color: '#e8edff', attendance: 'Present' });
+        showToast(`${name} added to the student directory.`);
+      } else if (view === 'teachers') {
+        const name = data.name.trim();
+        teachers.unshift({ ...data, name, initials: initialsFor(name), classes: 0, status: 'Active', color: '#e8f7f1' });
+        showToast(`${name} added to the faculty directory.`);
+      } else if (view === 'classes') {
+        classes.unshift({ ...data, students: Number(data.students) || 0, schedule: 'Schedule to be announced' });
+        showToast(`${data.name} class created.`);
+      } else if (view === 'attendance') {
+        const student = students.find((item) => item.name.toLowerCase() === data.student.trim().toLowerCase()) ?? { name: data.student.trim(), id: '—', grade: 'Unassigned', section: '—', color: '#e8edff' };
+        attendance.unshift({ student, status: data.status, time: data.time || '—' });
+        showToast(`Attendance recorded for ${student.name}.`);
+      } else if (view === 'grades') {
+        grades.unshift({ ...data, updated: 'Just now' });
+        showToast(`${data.subject} grade report added.`);
+      } else {
+        const name = data.student.trim();
+        records.unshift({ ...data, student: name, initials: initialsFor(name) });
+        showToast(`Academic record added for ${name}.`);
+      }
+      document.getElementById('modal-root').innerHTML = '';
+      render();
+    }
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+    document.addEventListener('click', (event) => {
+      const viewButton = event.target.closest('[data-view]');
+      if (viewButton) {
+        activeView = viewButton.dataset.view;
+        searchQuery = '';
+        render();
+        return;
+      }
+      if (event.target.closest('[data-add]')) { openModal(); return; }
+      if (event.target.closest('[data-close]') || event.target.matches('[data-dismiss]')) { document.getElementById('modal-root').innerHTML = ''; return; }
+      const attendanceButton = event.target.closest('[data-attendance]');
+      if (attendanceButton) {
+        const entry = attendance[Number(attendanceButton.dataset.attendance)];
+        if (entry) {
+          entry.status = entry.status === 'Present' ? 'Absent' : 'Present';
+          entry.time = entry.status === 'Present' ? new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—';
+          render();
+          showToast(`${entry.student.name} marked ${entry.status.toLowerCase()}.`);
+        }
+      }
+      if (event.target.closest('#notifications')) showToast('You’re all caught up.');
+    });
+    document.addEventListener('submit', (event) => {
+      if (event.target.matches('#record-form')) saveForm(event);
+    });
+    document.getElementById('search').addEventListener('input', (event) => {
+      searchQuery = event.target.value;
+      render();
+      const search = document.getElementById('search');
+      search.focus();
+      search.setSelectionRange(search.value.length, search.value.length);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') document.getElementById('modal-root').innerHTML = '';
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        document.getElementById('search').focus();
+      }
+    });
+    render();
+  </script>
+</body>
+</html>
