@@ -1,38 +1,50 @@
-# School System
+# School System — منصة الإدارة المدرسية
 
-A modern, responsive school management dashboard built with React, TypeScript, and Vite. The interface is designed in Arabic with full right-to-left (RTL) support.
+A bilingual (Arabic/English), role-aware school management platform built with React, TypeScript, and Vite. The project is being developed incrementally with a feature-based architecture and a mock API for local development.
 
-## Features
-- Dashboard overview with key school metrics
-- Student directory with search and status filters
-- Teacher directory
-- Class and subject overview
-- Attendance monitoring
-- Grade tracking and academic performance overview
-- Responsive layout for desktop, tablet, and mobile
+## Technology
 
-## Tech Stack
-- React 18
-- TypeScript
-- Vite
-- CSS (custom responsive design)
-- Lucide React icons
+- React 19, TypeScript (strict), Vite 7
+- React Router 7
+- Tailwind CSS 4 with the official Vite plugin; Radix UI primitives
+- TanStack Query 5 and TanStack Table 8
+- Zustand for client-side UI state
+- React Hook Form and Zod
+- Recharts, Lucide React, Sonner
+- i18next / react-i18next and date-fns
+- MSW for API mocking
+- Vitest, React Testing Library, and Playwright
 
-## Getting Started
+## Requirements
+
+- Node.js 22.12+ (recommended)
+- npm 10+
+
+## Getting started
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open the local URL printed by Vite (usually `http://localhost:5173`).
+On Windows PowerShell, use `Copy-Item .env.example .env.local` instead of `cp`.
 
-## Build
+## Quality checks
 
 ```bash
+npm run typecheck
+npm run lint
+npm run test
 npm run build
-npm run preview
 ```
 
-## Demo Data
-This version uses local sample data and React state. It does not include authentication, a backend, or database persistence. Connect a secure backend before using it with real student records.
+Run browser tests with `npm run test:e2e` after installing the Playwright browser using `npx playwright install`.
+
+## Project status
+
+The repository is being upgraded in verified, incremental deliverables. The current commit establishes the modern toolchain and quality scripts while retaining the existing application until the application-shell migration is completed.
+
+## Important
+
+The initial authentication and API layers are intended for demonstration and development. Mock authentication and MSW data are not a security boundary and must not be used to protect real student information. A production deployment requires a trusted backend, server-side authorization, secure session management, audit logging, and an appropriate data-protection review.
