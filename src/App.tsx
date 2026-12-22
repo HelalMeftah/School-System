@@ -3,9 +3,9 @@ import { AppearanceControls } from './components/shared/appearance-controls'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
-  TrendingUp, TrendingDown, UserRound, Clock3, CalendarDays, Download,
+  TrendingUp, Clock3, CalendarDays, Download,
   Menu, X, CheckCircle2, AlertCircle, BookMarked, Building2, SlidersHorizontal,
-  FileText, LogOut, ChevronLeft, Sparkles
+  ChevronLeft, Sparkles
 } from 'lucide-react'
 
 type Student = { id: string; name: string; grade: string; className: string; status: 'نشط' | 'معلّق'; attendance: string; avatar: string; color: string }
@@ -115,7 +115,7 @@ function Directory({title,subtitle,people}:{title:string;subtitle:string;people:
 }
 function Classes() {
   const classes=[['الصف الأول - أ','24 طالباً','اللغة العربية، الرياضيات','نشط','violet'],['الصف الثالث - أ','28 طالباً','الرياضيات، العلوم','نشط','blue'],['الصف الرابع - ب','26 طالباً','العلوم، اللغة الإنجليزية','نشط','green'],['الصف السادس - ج','22 طالباً','اللغة العربية، الدراسات','مكتمل','orange']]
-  return <div className="class-grid">{classes.map((c,i)=><div className="panel class-card" key={c[0]}><div className={`class-symbol ${c[4]}`}><BookOpen size={21}/></div><span className="status-pill status-active">{c[3]}</span><h3>{c[0]}</h3><p>{c[2]}</p><div className="class-foot"><span><Users size={15}/>{c[1]}</span><button className="text-link">التفاصيل <ArrowUpLeft size={14}/></button></div></div>)}</div>
+  return <div className="class-grid">{classes.map((c)=><div className="panel class-card" key={c[0]}><div className={`class-symbol ${c[4]}`}><BookOpen size={21}/></div><span className="status-pill status-active">{c[3]}</span><h3>{c[0]}</h3><p>{c[2]}</p><div className="class-foot"><span><Users size={15}/>{c[1]}</span><button className="text-link">التفاصيل <ArrowUpLeft size={14}/></button></div></div>)}</div>
 }
 function Attendance() {
   return <div className="attendance-summary"><div className="panel attendance-big"><div className="panel-heading"><div><h3>ملخص حضور اليوم</h3><p>نظرة سريعة على حضور الطلاب</p></div><span className="status-pill status-active">اليوم</span></div><div className="attendance-number">94.8% <span>نسبة الحضور</span></div><div className="wide-progress"><i/></div><div className="attendance-breakdown"><div><i className="present-dot"/> <strong>235</strong><span>حاضر</span></div><div><i className="absent-dot"/> <strong>8</strong><span>غائب</span></div><div><i className="late-dot"/> <strong>5</strong><span>متأخر</span></div></div></div><div className="panel"><div className="panel-heading"><div><h3>تنبيهات المتابعة</h3><p>حالات تحتاج إلى مراجعة</p></div></div><div className="alert-row"><AlertCircle size={18}/><div><strong>طلاب بتكرار الغياب</strong><span>3 طلاب يحتاجون إلى متابعة</span></div></div><div className="alert-row"><Clock3 size={18}/><div><strong>حالات تأخر اليوم</strong><span>5 حالات مسجلة حتى الآن</span></div></div></div></div>
