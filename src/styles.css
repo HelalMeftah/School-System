@@ -8,8 +8,6 @@
    The legacy dashboard selectors below are intentionally retained while
    their visual values are mapped to the new tokens.
    -------------------------------------------------------------------------- */
-@import "./styles/tokens.css";
-@import "./styles/globals.css";
 
 :root {
   font-family: "IBM Plex Sans Arabic", Inter, sans-serif;
@@ -142,3 +140,11 @@ td { border-color: var(--border); color: var(--foreground-muted); }
   .appearance-controls { gap: 5px; }
   .appearance-button { width: 32px; height: 32px; }
 }
+
+/* Chart palette follows the navy and gold identity. */
+.legend-dot.present, .present-bar, .grade-progress i, .wide-progress i { background: var(--brand); }
+.legend-dot.absent, .absent-bar { background: var(--accent); }
+:root[data-theme="dark"] .chart-y-labels,
+:root[data-theme="dark"] .bar-group > span,
+:root[data-theme="dark"] .schedule-time,
+:root[data-theme="dark"] .schedule-status { color: var(--foreground-subtle); }
