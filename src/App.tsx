@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AppearanceControls } from './components/shared/appearance-controls'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
@@ -70,7 +71,7 @@ function App() {
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="topbar-right"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><div className="breadcrumb">الرئيسية <ChevronLeft size={14}/> <strong>{pageTitles[section]}</strong></div></div><div className="topbar-actions"><div className="date-chip"><CalendarDays size={16}/> الأحد، ٢١ ديسمبر ٢٠٢٦</div><button className="icon-button notification" aria-label="الإشعارات" onClick={()=>setNotice('ليس لديك إشعارات جديدة')}><Bell size={19}/><i/></button><div className="top-user"><div className="profile-avatar">م</div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><div className="topbar-right"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><div className="breadcrumb">الرئيسية <ChevronLeft size={14}/> <strong>{pageTitles[section]}</strong></div></div><div className="topbar-actions"><AppearanceControls/><div className="date-chip"><CalendarDays size={16}/> الأحد، ٢١ ديسمبر ٢٠٢٦</div><button className="icon-button notification" aria-label="الإشعارات" onClick={()=>setNotice('ليس لديك إشعارات جديدة')}><Bell size={19}/><i/></button><div className="top-user"><div className="profile-avatar">م</div><ChevronDown size={15}/></div></div></header>
 
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow">الأحد، ٢١ ديسمبر ٢٠٢٦ <span>•</span> الفصل الدراسي الأول</div><h1>{section==='dashboard'?'مرحباً بك، محمد 👋':pageTitles[section]}</h1><p>{section==='dashboard'?'إليك ملخص أداء المدرسة وكل ما تحتاج لمتابعته اليوم.':'تابع بيانات المدرسة ونظّم العمليات اليومية بكل سهولة.'}</p></div><div className="heading-actions"><button className="btn-secondary" onClick={exportStudents}><Download size={16}/> تصدير البيانات</button><button className="btn-primary" onClick={()=>section==='students'?setShowAdd(true):setNotice('هذه الميزة متاحة من صفحة إدارة الطلاب')}><Plus size={17}/> {section==='students'?'إضافة طالب':'إجراء جديد'}</button></div></div>
