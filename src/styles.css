@@ -148,3 +148,58 @@ td { border-color: var(--border); color: var(--foreground-muted); }
 :root[data-theme="dark"] .bar-group > span,
 :root[data-theme="dark"] .schedule-time,
 :root[data-theme="dark"] .schedule-status { color: var(--foreground-subtle); }
+
+
+/* Accessibility and responsive refinements for the current Madar screens. */
+:root { --madar-body-size: 14px; }
+body { font-size: var(--madar-body-size); }
+.help-card { display: none; }
+.sidebar-bottom { padding-top: 12px; }
+.eyebrow, .page-heading p, .section-title-row p, .panel-heading p,
+.table-meta, .schedule-time, .schedule-info span, .footer,
+.person-card small, .person-card span, .alert-row div span,
+.class-card p, .attendance-breakdown span, .grade-row .status-pill {
+  color: var(--foreground-muted);
+}
+.stat-value, .attendance-number, .grade-row>b, .class-foot>span,
+.person-cell strong, .person-card strong, .alert-row div strong,
+.schedule-info strong, .modal label, .profile strong, .school-switch strong {
+  color: var(--foreground);
+}
+.stat-card, .panel, .directory-panel, .modal { min-width: 0; }
+.table-wrap { max-width: 100%; }
+td, th { line-height: 1.5; }
+.class-card, .stat-card { overflow: visible; }
+.stat-value { line-height: 1.25; padding-block: 3px; }
+.page-heading, .section-title-row, .panel-heading { min-width: 0; }
+.page-heading > div, .section-title-row > div { min-width: 0; }
+.person-cell strong, .schedule-info strong { overflow-wrap: anywhere; }
+button:disabled { opacity: .55; }
+button, input, select { transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease; }
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .page-heading p,
+:root[data-theme="dark"] .section-title-row p,
+:root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .table-meta,
+:root[data-theme="dark"] .schedule-time,
+:root[data-theme="dark"] .schedule-info span,
+:root[data-theme="dark"] .footer,
+:root[data-theme="dark"] .person-card small,
+:root[data-theme="dark"] .person-card span,
+:root[data-theme="dark"] .alert-row div span,
+:root[data-theme="dark"] .class-card p,
+:root[data-theme="dark"] .attendance-breakdown span,
+:root[data-theme="dark"] .grade-row .status-pill { color: #b8c5d8; }
+@media (max-width: 800px) {
+  .content { padding-inline: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .directory-toolbar { align-items: stretch; }
+}
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-card { min-width: 0; }
+  .stat-value { font-size: clamp(20px, 6vw, 27px); }
+  .table-wrap { overflow-x: auto; }
+  .footer { gap: 8px; flex-wrap: wrap; }
+}
