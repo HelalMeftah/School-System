@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AppearanceControls } from './components/shared/appearance-controls'
+import { studentsSeed } from './data/mock-data'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
@@ -11,13 +12,7 @@ import {
 type Student = { id: string; name: string; grade: string; className: string; status: 'نشط' | 'معلّق'; attendance: string; avatar: string; color: string }
 type Section = 'dashboard' | 'students' | 'teachers' | 'classes' | 'attendance' | 'grades'
 
-const initialStudents: Student[] = [
-  { id:'ST-2024-001', name:'ليان أحمد العتيبي', grade:'الصف الثالث', className:'3 / أ', status:'نشط', attendance:'98%', avatar:'لأ', color:'lavender' },
-  { id:'ST-2024-008', name:'عبدالله محمد القحطاني', grade:'الصف السادس', className:'6 / ب', status:'نشط', attendance:'96%', avatar:'عم', color:'mint' },
-  { id:'ST-2024-014', name:'سارة خالد الحربي', grade:'الصف الرابع', className:'4 / أ', status:'نشط', attendance:'94%', avatar:'سك', color:'peach' },
-  { id:'ST-2024-021', name:'يوسف إبراهيم الشهري', grade:'الصف الخامس', className:'5 / ج', status:'معلّق', attendance:'82%', avatar:'يإ', color:'blue' },
-  { id:'ST-2024-029', name:'نورة فهد الدوسري', grade:'الصف الثاني', className:'2 / ب', status:'نشط', attendance:'99%', avatar:'نف', color:'pink' },
-]
+const initialStudents: Student[] = studentsSeed
 
 const navItems = [
   { id:'dashboard', label:'لوحة التحكم', icon:LayoutDashboard },
