@@ -1,34 +1,15 @@
-# School System — منصة الإدارة المدرسية
+# Madar (مدار) — School Management System
 
-A bilingual (Arabic/English), role-aware school management platform built with React, TypeScript, and Vite. The project is being developed incrementally with a feature-based architecture and a mock API for local development.
+Arabic-first, responsive school administration demo built with React 19, TypeScript, and Vite.
 
-## Technology
+## Run locally
 
-- React 19, TypeScript (strict), Vite 7
-- React Router 7
-- Tailwind CSS 4 with the official Vite plugin; Radix UI primitives
-- TanStack Query 5 and TanStack Table 8
-- Zustand for client-side UI state
-- React Hook Form and Zod
-- Recharts, Lucide React, Sonner
-- i18next / react-i18next and date-fns
-- MSW for API mocking
-- Vitest, React Testing Library, and Playwright
-
-## Requirements
-
-- Node.js 22.12+ (recommended)
-- npm 10+
-
-## Getting started
+Requirements: Node.js 22.12+ and npm 10+.
 
 ```bash
 npm install
-cp .env.example .env.local
 npm run dev
 ```
-
-On Windows PowerShell, use `Copy-Item .env.example .env.local` instead of `cp`.
 
 ## Quality checks
 
@@ -39,12 +20,20 @@ npm run test
 npm run build
 ```
 
-Run browser tests with `npm run test:e2e` after installing the Playwright browser using `npx playwright install`.
+## GitHub Pages deployment
 
-## Project status
+The Vite base path is configured as `/School-System/`.
 
-The repository is being upgraded in verified, incremental deliverables. The current commit establishes the modern toolchain and quality scripts while retaining the existing application until the application-shell migration is completed.
+1. Push the project to the `main` branch.
+2. In GitHub, open **Settings → Pages**.
+3. Choose **GitHub Actions** as the deployment source.
+4. Add a Pages workflow that installs dependencies, runs `npm run build`, and uploads the `dist` directory, or use the repository's configured Pages workflow if present.
+5. After deployment, open `https://helalmeftah.github.io/School-System/`.
 
-## Important
+## Demo behavior and data
 
-The initial authentication and API layers are intended for demonstration and development. Mock authentication and MSW data are not a security boundary and must not be used to protect real student information. A production deployment requires a trusted backend, server-side authorization, secure session management, audit logging, and an appropriate data-protection review.
+Demo records are stored in `src/data/mock-data.ts`. Interactive changes are local to the browser session unless a feature explicitly persists a preference. This is a front-end demonstration, not a secure production system. Real student data requires a backend, server-side authorization, secure sessions, backups, audit retention, and a privacy review.
+
+## Current scope
+
+The interface includes a principal dashboard, student directory, teacher and class views, attendance and grades workflows, timetable, alerts, parent-message log, printable reports, calendar, settings, and audit activity. Some workflows use local mock data and are not connected to a live school database or messaging provider.
