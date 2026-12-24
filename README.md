@@ -1,17 +1,68 @@
 # Madar (مدار) — School Management System
 
-A React + TypeScript + Vite school-management interface, with Arabic-first RTL styling and a demo dataset.
+Arabic-first school-management system built with React, TypeScript, and Vite. The project now includes a separate local Node.js API and a MySQL schema.
 
-## Run locally
+## Requirements
 
-Requirements: Node.js 22.12+ and npm 10+.
+- Node.js 22.12+ and npm 10+
+- MySQL Server 8.0+ (running locally)
+- MySQL Workbench (recommended, optional)
+
+## Run the frontend
 
 ```bash
 npm install
 npm run dev
 ```
 
+## Set up the local MySQL database
+
+1. Install and start MySQL Server on your computer.
+2. Open MySQL Workbench or the MySQL command-line client.
+3. Run the SQL script in `database/schema.sql`. It creates the `madar_school` database and the tables for users, students, teachers, classes, subjects, attendance, grades, fee invoices, and audit logs.
+4. Create a dedicated local database user and grant it access. Example (choose your own strong password):
+
+```sql
+CREATE USER 'madar_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_A_STRONG_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+ON madar_school.* TO 'madar_app'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+5. Copy `server/.env.example` to `server/.env` and enter the local MySQL username/password. Never commit `server/.env`.
+6. Install the API dependencies and start the API:
+
+```bash
+cd server
+npm install
+npm run dev
+```
+
+The API runs at `http://localhost:4000`. Keep it running while using the frontend.
+
+## API endpoints currently scaffolded
+
+- `GET /api` — API information
+- `GET /api/health` — API and MySQL connection status
+- `GET /api/students` — list students from MySQL
+- `POST /api/students` — create a student in MySQL
+
+Example request body for creating a student:
+
+```json
+{
+  "studentNumber": "STU-1001",
+  "firstName": "Ahmed",
+  "lastName": "Ali",
+  "email": "ahmed@example.com",
+  "phone": null,
+  "status": "active"
+}
+```
+
 ## Quality checks
+
+Frontend:
 
 ```bash
 npm run typecheck
@@ -20,18 +71,17 @@ npm run test
 npm run build
 ```
 
+Backend (from repository root):
+
+```bash
+npm run api:typecheck
+npm run api:build
+```
+
 ## GitHub Pages
 
-The Vite base path is configured as `/School-System/`. A GitHub Actions workflow at `.github/workflows/deploy.yml` builds the project and publishes `dist` after pushes to `main`.
+GitHub Pages hosts only the static frontend. It cannot run this Node.js API or access a MySQL database installed on your personal computer. MySQL-backed data is available when the API and database are running on the local machine. A remotely accessible deployment requires hosting the API and database separately with appropriate network security.
 
-In GitHub, open **Settings → Pages** and select **GitHub Actions** as the deployment source. Once the workflow succeeds, the site URL is:
+## Security note
 
-https://helalmeftah.github.io/School-System/
-
-## Current implementation
-
-The current interface contains Dashboard, Students, Teachers, Classes, Attendance, and Grades views. Shared demo records are in `src/data/mock-data.ts`. The repository includes a deployment workflow and the design foundation for the next application modules.
-
-## Important
-
-This is a front-end demonstration using local mock data. It is not connected to a live school database, identity provider, SMS/email gateway, or secure backend. Do not enter real student information. A production deployment needs server-side authentication and authorization, secure sessions, backups, audit retention, and a data-protection review.
+The current login screen is still a demo login and has not yet been connected to server-side authentication. Do not enter real student or family information until authentication, role authorization, validation, backups, audit policies, and privacy safeguards are completed. Keep database credentials only in the ignored local `server/.env` file.
