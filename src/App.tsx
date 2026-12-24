@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AppearanceControls } from './components/shared/appearance-controls'
+import { LoginScreen } from './components/auth/login-screen'
+import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
 import { studentsSeed } from './data/mock-data'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
@@ -26,6 +28,9 @@ const navItems = [
 const pageTitles: Record<Section,string> = { dashboard:'لوحة التحكم', students:'إدارة الطلاب', teachers:'إدارة المعلمين', classes:'الفصول الدراسية', attendance:'الحضور والغياب', grades:'الدرجات والتقييم' }
 
 function App() {
+  const user = useAuthStore((state) => state.user)
+  const signOut = useAuthStore((state) => state.signOut)
+  if (!user) return <LoginScreen />
   const [section,setSection] = useState<Section>('dashboard')
   const [students,setStudents] = useState(initialStudents)
   const [query,setQuery] = useState('')
@@ -53,7 +58,7 @@ function App() {
     const a = document.createElement('a'); a.href=url; a.download='school-students.csv'; a.click(); URL.revokeObjectURL(url)
   }
 
-  const pageNav = (id:Section) => { setSection(id); setMobileOpen(false); setQuery(''); setFilter('الكل') }
+  const pageNav = (id:Section) => { if (!canAccessSection(user.role, id)) return; setSection(id); setMobileOpen(false); setQuery(''); setFilter('الكل') }
 
   return <div className="app-shell">
     {mobileOpen && <button className="mobile-scrim" onClick={()=>setMobileOpen(false)} aria-label="إغلاق القائمة" />}
@@ -61,12 +66,12 @@ function App() {
       <div className="brand"><div className="brand-mark"><GraduationCap size={23}/></div><div><strong>مَدار</strong><span>نظام الإدارة المدرسية</span></div><button className="close-sidebar" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
       <div className="school-switch"><div className="school-avatar"><Building2 size={19}/></div><div><strong>مدارس الريادة الأهلية</strong><span>الفرع الرئيسي · الرياض</span></div><ChevronDown size={16}/></div>
       <div className="nav-caption">القائمة الرئيسية</div>
-      <nav className="main-nav">{navItems.map(item=>{const Icon=item.icon;return <button key={item.id} className={`nav-item ${section===item.id?'active':''}`} onClick={()=>pageNav(item.id)}><Icon size={19}/><span>{item.label}</span>{'count' in item && <small>{item.count}</small>}</button>})}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Sparkles size={17}/></div><strong>هل تحتاج إلى مساعدة؟</strong><p>فريق الدعم جاهز لمساعدتك في إدارة مدرستك.</p><button onClick={()=>{setSection('attendance');setNotice('تم فتح متابعة الحضور')}}>مركز المساعدة <ArrowUpLeft size={14}/></button></div><button className="nav-item settings-item" onClick={()=>setNotice('يمكنك تغيير المظهر والاتجاه من أدوات الشريط العلوي')}><Settings size={19}/><span>الإعدادات</span></button><div className="profile"><div className="profile-avatar">م</div><div><strong>محمد العتيبي</strong><span>مدير المدرسة</span></div><MoreHorizontal size={19}/></div></div>
+      <nav className="main-nav">{navItems.filter(item => canAccessSection(user.role, item.id)).map(item=>{const Icon=item.icon;return <button key={item.id} className={`nav-item ${section===item.id?'active':''}`} onClick={()=>pageNav(item.id)}><Icon size={19}/><span>{item.label}</span>{'count' in item && <small>{item.count}</small>}</button>})}</nav>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Sparkles size={17}/></div><strong>هل تحتاج إلى مساعدة؟</strong><p>فريق الدعم جاهز لمساعدتك في إدارة مدرستك.</p><button onClick={()=>{setSection('attendance');setNotice('تم فتح متابعة الحضور')}}>مركز المساعدة <ArrowUpLeft size={14}/></button></div><button className="nav-item settings-item" onClick={()=>setNotice('يمكنك تغيير المظهر والاتجاه من أدوات الشريط العلوي')}><Settings size={19}/><span>الإعدادات</span></button><div className="profile"><div className="profile-avatar">{user.name.slice(0,1)}</div><div><strong>{user.name}</strong><span>{roleLabels[user.role]}</span></div><button className="logout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج"><ArrowUpLeft size={17}/></button></div></div>
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="topbar-right"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><div className="breadcrumb">الرئيسية <ChevronLeft size={14}/> <strong>{pageTitles[section]}</strong></div></div><div className="topbar-actions"><AppearanceControls/><div className="date-chip"><CalendarDays size={16}/> الأحد، ٢١ ديسمبر ٢٠٢٦</div><button className="icon-button notification" aria-label="الإشعارات" onClick={()=>setNotice('لديك تنبيهان يتطلبان المتابعة: غياب متكرر ودرجات غير مكتملة')}><Bell size={19}/><i/></button><div className="top-user"><div className="profile-avatar">م</div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><div className="topbar-right"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><div className="breadcrumb">الرئيسية <ChevronLeft size={14}/> <strong>{pageTitles[section]}</strong></div></div><div className="topbar-actions"><AppearanceControls/><div className="date-chip"><CalendarDays size={16}/> الأحد، ٢١ ديسمبر ٢٠٢٦</div><button className="icon-button notification" aria-label="الإشعارات" onClick={()=>setNotice('لديك تنبيهان يتطلبان المتابعة: غياب متكرر ودرجات غير مكتملة')}><Bell size={19}/><i/></button><button className="top-user logout-button" onClick={signOut} title="تسجيل الخروج"><div className="profile-avatar">{user.name.slice(0,1)}</div><span>{user.name}</span><ArrowUpLeft size={15}/></button></div></header>
 
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow">الأحد، ٢١ ديسمبر ٢٠٢٦ <span>•</span> الفصل الدراسي الأول</div><h1>{section==='dashboard'?'مرحباً بك، محمد 👋':pageTitles[section]}</h1><p>{section==='dashboard'?'إليك ملخص أداء المدرسة وكل ما تحتاج لمتابعته اليوم.':'تابع بيانات المدرسة ونظّم العمليات اليومية بكل سهولة.'}</p></div><div className="heading-actions"><button className="btn-secondary" onClick={exportStudents}><Download size={16}/> تصدير البيانات</button><button className="btn-primary" onClick={()=>{if(section!=='students')setSection('students');setShowAdd(true)}}><Plus size={17}/> {section==='students'?'إضافة طالب':'إجراء جديد'}</button></div></div>
