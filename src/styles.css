@@ -203,3 +203,11 @@ button, input, select { transition: background-color .18s ease, border-color .18
   .table-wrap { overflow-x: auto; }
   .footer { gap: 8px; flex-wrap: wrap; }
 }
+
+/* Session controls */
+.logout-icon{display:grid;place-items:center;border:0;background:transparent;color:var(--foreground-muted);cursor:pointer}
+.logout-icon:hover{color:var(--brand)}
+.logout-button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--foreground-muted);font:inherit;font-size:10px;cursor:pointer}
+.logout-button:hover{color:var(--brand)}
+.logout-button .profile-avatar{flex:0 0 auto}
+@media(max-width:600px){.logout-button span{display:none}}
