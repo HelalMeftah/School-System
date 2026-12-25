@@ -19,7 +19,8 @@ app.get('/api', (_request, response) => {
 app.use('/api/health', healthRouter)
 app.use('/api/students', studentsRouter)
 
-const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, _next) => {
+const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+  void next
   const message = error instanceof Error ? error.message : 'Unexpected server error'
   if (message.includes('ER_DUP_ENTRY')) {
     response.status(409).json({ error: 'A record with the same unique value already exists.' })
