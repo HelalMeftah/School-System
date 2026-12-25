@@ -27,10 +27,9 @@ const navItems = [
 
 const pageTitles: Record<Section,string> = { dashboard:'لوحة التحكم', students:'إدارة الطلاب', teachers:'إدارة المعلمين', classes:'الفصول الدراسية', attendance:'الحضور والغياب', grades:'الدرجات والتقييم' }
 
-function App() {
-  const user = useAuthStore((state) => state.user)
+function AuthenticatedApp() {
+  const user = useAuthStore((state) => state.user)!
   const signOut = useAuthStore((state) => state.signOut)
-  if (!user) return <LoginScreen />
   const [section,setSection] = useState<Section>('dashboard')
   const [students,setStudents] = useState(initialStudents)
   const [query,setQuery] = useState('')
@@ -67,7 +66,7 @@ function App() {
       <div className="school-switch"><div className="school-avatar"><Building2 size={19}/></div><div><strong>مدارس الريادة الأهلية</strong><span>الفرع الرئيسي · الرياض</span></div><ChevronDown size={16}/></div>
       <div className="nav-caption">القائمة الرئيسية</div>
       <nav className="main-nav">{navItems.filter(item => canAccessSection(user.role, item.id)).map(item=>{const Icon=item.icon;return <button key={item.id} className={`nav-item ${section===item.id?'active':''}`} onClick={()=>pageNav(item.id)}><Icon size={19}/><span>{item.label}</span>{'count' in item && <small>{item.count}</small>}</button>})}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Sparkles size={17}/></div><strong>هل تحتاج إلى مساعدة؟</strong><p>فريق الدعم جاهز لمساعدتك في إدارة مدرستك.</p><button onClick={()=>{setSection('attendance');setNotice('تم فتح متابعة الحضور')}}>مركز المساعدة <ArrowUpLeft size={14}/></button></div><button className="nav-item settings-item" onClick={()=>setNotice('يمكنك تغيير المظهر والاتجاه من أدوات الشريط العلوي')}><Settings size={19}/><span>الإعدادات</span></button><div className="profile"><div className="profile-avatar">{user.name.slice(0,1)}</div><div><strong>{user.name}</strong><span>{roleLabels[user.role]}</span></div><button className="logout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج"><ArrowUpLeft size={17}/></button></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Sparkles size={17}/></div><strong>هل تحتاج إلى مساعدة؟</strong><p>فريق الدعم جاهز لمساعدتك في إدارة مدرستك.</p><button onClick={()=>pageNav('attendance')}>مركز المساعدة <ArrowUpLeft size={14}/></button></div><button className="nav-item settings-item" onClick={()=>setNotice('يمكنك تغيير المظهر والاتجاه من أدوات الشريط العلوي')}><Settings size={19}/><span>الإعدادات</span></button><div className="profile"><div className="profile-avatar">{user.name.slice(0,1)}</div><div><strong>{user.name}</strong><span>{roleLabels[user.role]}</span></div><button className="logout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج"><ArrowUpLeft size={17}/></button></div></div>
     </aside>
 
     <main className="main-area">
@@ -124,4 +123,9 @@ function Grades() {
   const rows=[['الرياضيات','92.4%','مرتفع','violet'],['اللغة العربية','89.7%','جيد جداً','blue'],['العلوم','87.2%','جيد جداً','green'],['اللغة الإنجليزية','84.6%','جيد','orange']]
   return <section className="panel directory-panel"><div className="panel-heading"><div><h3>مؤشرات التحصيل الدراسي</h3><p>متوسط درجات المواد الدراسية للفصل الحالي</p></div><span className="count-chip">الفصل الأول</span></div><div className="grade-list">{rows.map(r=><div className="grade-row" key={r[0]}><div className={`grade-icon ${r[3]}`}><BookMarked size={18}/></div><strong>{r[0]}</strong><div className="grade-progress"><i style={{width:r[1]}}/></div><b>{r[1]}</b><span className="status-pill status-active">{r[2]}</span></div>)}</div></section>
 }
+function App() {
+  const user = useAuthStore((state) => state.user)
+  return user ? <AuthenticatedApp /> : <LoginScreen />
+}
+
 export default App
