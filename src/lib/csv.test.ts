@@ -11,6 +11,7 @@ describe('CSV serialization', () => {
       '"\'=HYPERLINK(""https://example.com"")"',
     )
     expect(escapeCsvCell('+SUM(A1:A2)')).toBe('"\'+SUM(A1:A2)"')
+    expect(escapeCsvCell('  =1+1')).toBe('"\'  =1+1"')
   })
 
   it('adds a UTF-8 BOM and uses Windows-compatible line endings', () => {
