@@ -22,11 +22,11 @@ export function AppearanceControls() {
         className="icon-button appearance-button direction-button"
         type="button"
         onClick={toggleDirection}
-        aria-label={direction === 'rtl' ? 'Switch layout to English direction' : 'التبديل إلى اتجاه العربية'}
-        title={direction === 'rtl' ? 'English layout direction' : 'اتجاه العربية'}
+        aria-label={direction === 'rtl' ? 'تغيير اتجاه التخطيط إلى اليسار' : 'تغيير اتجاه التخطيط إلى اليمين'}
+        title={direction === 'rtl' ? 'اتجاه التخطيط: من اليسار إلى اليمين' : 'اتجاه التخطيط: من اليمين إلى اليسار'}
       >
         <Languages size={17} />
-        <span>{direction === 'rtl' ? 'EN' : 'AR'}</span>
+        <span>{direction === 'rtl' ? 'LTR' : 'RTL'}</span>
       </button>
     </div>
   )
