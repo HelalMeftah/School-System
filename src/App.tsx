@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
 import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
-import { studentsSeed } from './data/mock-data'
+import { classesSeed, studentsSeed, teachersSeed } from './data/mock-data'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
@@ -15,6 +15,11 @@ type Student = { id: string; name: string; grade: string; className: string; sta
 type Section = 'dashboard' | 'students' | 'teachers' | 'classes' | 'attendance' | 'grades'
 
 const initialStudents: Student[] = studentsSeed
+
+function toCsvCell(value: string): string {
+  const safeValue = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return `"${safeValue.replace(/"/g, '""')}"`
+}
 
 const navItems = [
   { id:'dashboard', label:'لوحة التحكم', icon:LayoutDashboard },
@@ -40,21 +45,22 @@ function AuthenticatedApp() {
   const [newGrade,setNewGrade] = useState('الصف الأول')
   const [notice,setNotice] = useState('')
   const [period,setPeriod] = useState('هذا الأسبوع')
+  const dateLabel = new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
 
   const filteredStudents = useMemo(() => students.filter(s => (s.name.includes(query) || s.id.toLowerCase().includes(query.toLowerCase())) && (filter==='الكل' || s.status===filter)),[students,query,filter])
 
   const addStudent = () => {
     if (!newName.trim()) return
     const initials = newName.trim().split(' ').slice(0,2).map(x=>x[0]).join('')
-    setStudents(prev=>[{id:`ST-2026-${String(prev.length+1).padStart(3,'0')}`,name:newName.trim(),grade:newGrade,className:'1 / أ',status:'نشط',attendance:'100%',avatar:initials,color:'mint'},...prev])
+    setStudents(prev=>[{id:`ST-${new Date().getFullYear()}-${crypto.randomUUID().slice(0,8).toUpperCase()}`,name:newName.trim(),grade:newGrade,className:'1 / أ',status:'نشط',attendance:'100%',avatar:initials,color:'mint'},...prev])
     setNewName(''); setShowAdd(false); setNotice('تمت إضافة الطالب بنجاح'); window.setTimeout(()=>setNotice(''),3000)
   }
 
   const exportStudents = () => {
     const rows = [['رقم الطالب','اسم الطالب','الصف','الفصل','الحالة','الحضور'],...filteredStudents.map(s=>[s.id,s.name,s.grade,s.className,s.status,s.attendance])]
-    const csv = '\ufeff'+rows.map(r=>r.join(',')).join('\n')
+    const csv = '\ufeff'+rows.map(row=>row.map(value => toCsvCell(String(value))).join(',')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}))
-    const a = document.createElement('a'); a.href=url; a.download='school-students.csv'; a.click(); URL.revokeObjectURL(url)
+    const a = document.createElement('a'); a.href=url; a.download='school-students.csv'; a.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const pageNav = (id:Section) => { if (!canAccessSection(user.role, id)) return; setSection(id); setMobileOpen(false); setQuery(''); setFilter('الكل') }
@@ -65,15 +71,15 @@ function AuthenticatedApp() {
       <div className="brand"><div className="brand-mark"><GraduationCap size={23}/></div><div><strong>مَدار</strong><span>نظام الإدارة المدرسية</span></div><button className="close-sidebar" onClick={()=>setMobileOpen(false)}><X size={19}/></button></div>
       <div className="school-switch"><div className="school-avatar"><Building2 size={19}/></div><div><strong>مدارس الريادة الأهلية</strong><span>الفرع الرئيسي · الرياض</span></div><ChevronDown size={16}/></div>
       <div className="nav-caption">القائمة الرئيسية</div>
-      <nav className="main-nav">{navItems.filter(item => canAccessSection(user.role, item.id)).map(item=>{const Icon=item.icon;return <button key={item.id} className={`nav-item ${section===item.id?'active':''}`} onClick={()=>pageNav(item.id)}><Icon size={19}/><span>{item.label}</span>{'count' in item && <small>{item.count}</small>}</button>})}</nav>
+      <nav className="main-nav">{navItems.filter(item => canAccessSection(user.role, item.id)).map(item=>{const Icon=item.icon;return <button key={item.id} className={`nav-item ${section===item.id?'active':''}`} onClick={()=>pageNav(item.id)}><Icon size={19}/><span>{item.label}</span>{'count' in item && <small>{students.length}</small>}</button>})}</nav>
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Sparkles size={17}/></div><strong>هل تحتاج إلى مساعدة؟</strong><p>فريق الدعم جاهز لمساعدتك في إدارة مدرستك.</p><button onClick={()=>pageNav('attendance')}>مركز المساعدة <ArrowUpLeft size={14}/></button></div><button className="nav-item settings-item" onClick={()=>setNotice('يمكنك تغيير المظهر والاتجاه من أدوات الشريط العلوي')}><Settings size={19}/><span>الإعدادات</span></button><div className="profile"><div className="profile-avatar">{user.name.slice(0,1)}</div><div><strong>{user.name}</strong><span>{roleLabels[user.role]}</span></div><button className="logout-icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج"><ArrowUpLeft size={17}/></button></div></div>
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="topbar-right"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><div className="breadcrumb">الرئيسية <ChevronLeft size={14}/> <strong>{pageTitles[section]}</strong></div></div><div className="topbar-actions"><AppearanceControls/><div className="date-chip"><CalendarDays size={16}/> الأحد، ٢١ ديسمبر ٢٠٢٦</div><button className="icon-button notification" aria-label="الإشعارات" onClick={()=>setNotice('لديك تنبيهان يتطلبان المتابعة: غياب متكرر ودرجات غير مكتملة')}><Bell size={19}/><i/></button><button className="top-user logout-button" onClick={signOut} title="تسجيل الخروج"><div className="profile-avatar">{user.name.slice(0,1)}</div><span>{user.name}</span><ArrowUpLeft size={15}/></button></div></header>
+      <header className="topbar"><div className="topbar-right"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={21}/></button><div className="breadcrumb">الرئيسية <ChevronLeft size={14}/> <strong>{pageTitles[section]}</strong></div></div><div className="topbar-actions"><AppearanceControls/><div className="date-chip"><CalendarDays size={16}/> {dateLabel}</div><button className="icon-button notification" aria-label="الإشعارات" onClick={()=>setNotice('لديك تنبيهان يتطلبان المتابعة: غياب متكرر ودرجات غير مكتملة')}><Bell size={19}/><i/></button><button className="top-user logout-button" onClick={signOut} title="تسجيل الخروج"><div className="profile-avatar">{user.name.slice(0,1)}</div><span>{user.name}</span><ArrowUpLeft size={15}/></button></div></header>
 
       <div className="content">
-        <div className="page-heading"><div><div className="eyebrow">الأحد، ٢١ ديسمبر ٢٠٢٦ <span>•</span> الفصل الدراسي الأول</div><h1>{section==='dashboard'?'مرحباً بك، محمد 👋':pageTitles[section]}</h1><p>{section==='dashboard'?'إليك ملخص أداء المدرسة وكل ما تحتاج لمتابعته اليوم.':'تابع بيانات المدرسة ونظّم العمليات اليومية بكل سهولة.'}</p></div>{canAccessSection(user.role, 'students') && <div className="heading-actions"><button className="btn-secondary" onClick={exportStudents}><Download size={16}/> تصدير البيانات</button><button className="btn-primary" onClick={()=>{setSection('students');setShowAdd(true)}}><Plus size={17}/> {section==='students'?'إضافة طالب':'إجراء جديد'}</button></div>}</div>
+        <div className="page-heading"><div><div className="eyebrow">{dateLabel} <span>•</span> الفصل الدراسي الأول</div><h1>{section==='dashboard'?`مرحباً بك، ${user.name} 👋`:pageTitles[section]}</h1><p>{section==='dashboard'?'إليك ملخص أداء المدرسة وكل ما تحتاج لمتابعته اليوم.':'تابع بيانات المدرسة ونظّم العمليات اليومية بكل سهولة.'}</p></div>{canAccessSection(user.role, 'students') && <div className="heading-actions"><button className="btn-secondary" onClick={exportStudents}><Download size={16}/> تصدير البيانات</button><button className="btn-primary" onClick={()=>{setSection('students');setShowAdd(true)}}><Plus size={17}/> {section==='students'?'إضافة طالب':'إجراء جديد'}</button></div>}</div>
 
         {section==='dashboard' && <Dashboard period={period} setPeriod={setPeriod} students={students} go={pageNav}/>}
         {section==='students' && <Students students={filteredStudents} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onAdd={()=>setShowAdd(true)}/>}
@@ -91,7 +97,8 @@ function AuthenticatedApp() {
 }
 
 function Dashboard({period,setPeriod,students,go}:{period:string;setPeriod:(v:string)=>void;students:Student[];go:(v:Section)=>void}) {
-  const stats = [{label:'إجمالي الطلاب',value:'248',change:'+12.5%',up:true,icon:Users,tone:'violet',note:'مقارنة بالشهر الماضي'},{label:'الكادر التعليمي',value:'32',change:'+2',up:true,icon:GraduationCap,tone:'blue',note:'معلّم ومعلمة'},{label:'نسبة الحضور اليوم',value:'94.8%',change:'+1.8%',up:true,icon:CalendarCheck,tone:'green',note:'مقارنة بالأسبوع الماضي'},{label:'الفصول النشطة',value:'18',change:'0%',up:false,icon:BookOpen,tone:'orange',note:'فصلاً دراسياً'}]
+  const attendanceAverage = students.length ? (students.reduce((total, student) => total + Number.parseFloat(student.attendance), 0) / students.length).toFixed(1) : '0.0'
+  const stats = [{label:'إجمالي الطلاب',value:String(students.length),change:'—',up:true,icon:Users,tone:'violet',note:'في البيانات التجريبية الحالية'},{label:'الكادر التعليمي',value:String(teachersSeed.length),change:'—',up:true,icon:GraduationCap,tone:'blue',note:'في البيانات التجريبية الحالية'},{label:'متوسط الحضور',value:`${attendanceAverage}%`,change:'—',up:true,icon:CalendarCheck,tone:'green',note:'محسوب من سجلات الطلاب التجريبية'},{label:'الفصول النشطة',value:String(classesSeed.length),change:'—',up:false,icon:BookOpen,tone:'orange',note:'في البيانات التجريبية الحالية'}]
   const bars=[42,58,49,70,62,83,67,91,76,88,72,96]
   return <>
     <div className="welcome-banner"><div className="welcome-copy"><div className="welcome-tag"><Sparkles size={13}/> نظرة عامة</div><h2>مدرستك تسير بخطى رائعة!</h2><p>استمر في متابعة المؤشرات اليومية للحفاظ على بيئة تعليمية متميزة.</p><button onClick={()=>go('attendance')}>متابعة الحضور <ArrowUpLeft size={15}/></button></div><div className="banner-art"><div className="art-circle circle-one"/><div className="art-circle circle-two"/><div className="art-cap"><GraduationCap size={62}/></div><div className="art-star star-a">✦</div><div className="art-star star-b">✧</div></div><div className="banner-side-note"><span>مؤشر الأداء العام</span><strong>ممتاز <span>↗</span></strong><small>أعلى من الشهر الماضي</small></div></div>
