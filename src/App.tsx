@@ -3,6 +3,7 @@ import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
 import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
 import { classesSeed, studentsSeed, teachersSeed } from './data/mock-data'
+import { toCsv } from './lib/csv'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
@@ -15,11 +16,6 @@ type Student = { id: string; name: string; grade: string; className: string; sta
 type Section = 'dashboard' | 'students' | 'teachers' | 'classes' | 'attendance' | 'grades'
 
 const initialStudents: Student[] = studentsSeed
-
-function toCsvCell(value: string): string {
-  const safeValue = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
-  return `"${safeValue.replace(/"/g, '""')}"`
-}
 
 const navItems = [
   { id:'dashboard', label:'لوحة التحكم', icon:LayoutDashboard },
@@ -58,7 +54,7 @@ function AuthenticatedApp() {
 
   const exportStudents = () => {
     const rows = [['رقم الطالب','اسم الطالب','الصف','الفصل','الحالة','الحضور'],...filteredStudents.map(s=>[s.id,s.name,s.grade,s.className,s.status,s.attendance])]
-    const csv = '\ufeff'+rows.map(row=>row.map(value => toCsvCell(String(value))).join(',')).join('\r\n')
+    const csv = toCsv(rows)
     const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}))
     const a = document.createElement('a'); a.href=url; a.download='school-students.csv'; a.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
