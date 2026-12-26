@@ -33,23 +33,29 @@ export const roleLabels: Record<UserRole, string> = {
   parent: 'ولي أمر',
 }
 
+const sectionPermissions: Record<UserRole, readonly string[]> = {
+  super_admin: ['dashboard', 'students', 'teachers', 'classes', 'attendance', 'grades'],
+  school_admin: ['dashboard', 'students', 'teachers', 'classes', 'attendance', 'grades'],
+  teacher: ['dashboard', 'classes', 'attendance', 'grades'],
+  student: ['dashboard', 'grades'],
+  parent: ['dashboard', 'attendance', 'grades'],
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      signIn: (role, email) => set({ user: { ...roleProfiles[role], email } }),
+      signIn: (role, email) => set({ user: { ...roleProfiles[role], email: email.trim().toLowerCase() } }),
       signOut: () => set({ user: null }),
     }),
-    { name: 'madar-demo-session' },
+    {
+      name: 'madar-demo-session',
+      version: 1,
+      partialize: (state) => ({ user: state.user }),
+    },
   ),
 )
 
 export function canAccessSection(role: UserRole, section: string): boolean {
-  if (role === 'super_admin' || role === 'school_admin') return true
-  const access: Record<Exclude<UserRole, 'super_admin' | 'school_admin'>, string[]> = {
-    teacher: ['dashboard', 'classes', 'attendance', 'grades'],
-    student: ['dashboard', 'grades'],
-    parent: ['dashboard', 'attendance', 'grades'],
-  }
-  return access[role].includes(section)
+  return sectionPermissions[role].includes(section)
 }
