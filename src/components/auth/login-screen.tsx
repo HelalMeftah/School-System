@@ -70,12 +70,12 @@ export function LoginScreen() {
             ))}
           </div>
           <label className="login-label" htmlFor="login-email">البريد الإلكتروني</label>
-          <div className="login-input-wrap"><Mail size={17} /><input id="login-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@school.edu" required /></div>
+          <div className="login-input-wrap"><Mail size={17} /><input id="login-email" type="email" autoComplete="username" value={email} onChange={(event) => { setEmail(event.target.value); setError('') }} placeholder="name@school.edu" aria-describedby="demo-account-hint" required /></div>
           <label className="login-label" htmlFor="login-password">كلمة المرور</label>
-          <div className="login-input-wrap"><LockKeyhole size={17} /><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-          {error && <p className="login-error" role="alert">{error}</p>}
+          <div className="login-input-wrap"><LockKeyhole size={17} /><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setError('') }} required /><button type="button" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+          {error && <p className="login-error" role="alert" aria-live="polite">{error}</p>}
           <button className="login-submit" type="submit">الدخول إلى النظام <ArrowLeft size={17} /></button>
-          <div className="demo-hint"><UserRound size={15} /><span>كلمة المرور التجريبية لجميع الحسابات: <bdi>{DEMO_PASSWORD}</bdi></span></div>
+          <div className="demo-hint" id="demo-account-hint"><UserRound size={15} /><span>بيانات الحساب التجريبي: <bdi>{DEMO_ACCOUNTS[role].email}</bdi><br />كلمة المرور: <bdi>{DEMO_PASSWORD}</bdi></span></div>
           <small className="login-disclaimer">نسخة تجريبية ببيانات محلية، وليست نظام مصادقة إنتاجياً.</small>
         </form>
       </section>
