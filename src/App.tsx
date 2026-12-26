@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
 import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
@@ -127,9 +128,25 @@ function Grades() {
   const rows=[['الرياضيات','92.4%','مرتفع','violet'],['اللغة العربية','89.7%','جيد جداً','blue'],['العلوم','87.2%','جيد جداً','green'],['اللغة الإنجليزية','84.6%','جيد','orange']]
   return <section className="panel directory-panel"><div className="panel-heading"><div><h3>مؤشرات التحصيل الدراسي</h3><p>متوسط درجات المواد الدراسية للفصل الحالي</p></div><span className="count-chip">الفصل الأول</span></div><div className="grade-list">{rows.map(r=><div className="grade-row" key={r[0]}><div className={`grade-icon ${r[3]}`}><BookMarked size={18}/></div><strong>{r[0]}</strong><div className="grade-progress"><i style={{width:r[1]}}/></div><b>{r[1]}</b><span className="status-pill status-active">{r[2]}</span></div>)}</div></section>
 }
-function App() {
+function LoginRoute() {
   const user = useAuthStore((state) => state.user)
-  return user ? <AuthenticatedApp /> : <LoginScreen />
+  return user ? <Navigate to="/" replace /> : <LoginScreen />
+}
+
+function ProtectedAppRoute() {
+  const user = useAuthStore((state) => state.user)
+  return user ? <AuthenticatedApp /> : <Navigate to="/login" replace />
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginRoute />} />
+        <Route path="/*" element={<ProtectedAppRoute />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
 export default App
