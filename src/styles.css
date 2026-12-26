@@ -384,3 +384,25 @@ button, input, select { transition: background-color .18s ease, border-color .18
   .role-option:last-child { grid-column: auto; }
   .login-card { padding: 1.1rem; border-radius: 1rem; }
 }
+
+
+/* Authentication accessibility and mobile polish */
+.role-option,
+.login-input-wrap button,
+.login-submit { cursor: pointer; }
+.role-option:focus-visible,
+.login-input-wrap button:focus-visible,
+.login-submit:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.role-option:disabled,
+.login-submit:disabled { cursor: not-allowed; opacity: 0.65; }
+.login-input-wrap input:focus-visible { outline: none; }
+.login-error { overflow-wrap: anywhere; }
+.demo-hint bdi { font-weight: 700; color: var(--foreground); }
+@media (max-width: 360px) {
+  .login-form-side { padding: 0.5rem; }
+  .login-card { padding: 0.9rem; }
+  .role-option { padding: 0.65rem; }
+}
