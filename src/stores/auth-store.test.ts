@@ -30,6 +30,13 @@ describe('role-based section access', () => {
     expect(canAccessSection('parent', 'teachers')).toBe(false)
   })
 
+  it('denies unknown sections for every role', () => {
+    const roles: UserRole[] = ['super_admin', 'school_admin', 'teacher', 'student', 'parent']
+    for (const role of roles) {
+      expect(canAccessSection(role, 'unknown-section')).toBe(false)
+    }
+  })
+
   it('provides a readable label for every supported role', () => {
     const roles: UserRole[] = ['super_admin', 'school_admin', 'teacher', 'student', 'parent']
     for (const role of roles) {
