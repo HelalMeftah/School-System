@@ -1,5 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, Users, BookOpen, UserRound, UserRoundCheck } from 'lucide-react'
+import {
+  ArrowLeft, Eye, EyeOff, GraduationCap, LockKeyhole, Mail,
+  ShieldCheck, Users, BookOpen, UserRound, UserRoundCheck,
+} from 'lucide-react'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, validateDemoCredentials } from '../../lib/demo-credentials'
 import { roleLabels, useAuthStore, type UserRole } from '../../stores/auth-store'
 
 const roleOptions: { role: UserRole; icon: typeof ShieldCheck; description: string }[] = [
@@ -13,22 +17,26 @@ const roleOptions: { role: UserRole; icon: typeof ShieldCheck; description: stri
 export function LoginScreen() {
   const signIn = useAuthStore((state) => state.signIn)
   const [role, setRole] = useState<UserRole>('school_admin')
-  const [email, setEmail] = useState('admin@madar.edu')
-  const [password, setPassword] = useState('Madar2026')
+  const [email, setEmail] = useState(DEMO_ACCOUNTS.school_admin.email)
+  const [password, setPassword] = useState(DEMO_PASSWORD)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
+  const chooseRole = (nextRole: UserRole) => {
+    setRole(nextRole)
+    setEmail(DEMO_ACCOUNTS[nextRole].email)
+    setError('')
+  }
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!email.trim() || !email.includes('@')) {
-      setError('يرجى إدخال بريد إلكتروني صحيح.')
+    const validationError = validateDemoCredentials(role, email, password)
+    if (validationError) {
+      setError(validationError)
       return
     }
-    if (password !== 'Madar2026') {
-      setError('كلمة المرور التجريبية غير صحيحة. استخدم Madar2026')
-      return
-    }
-    signIn(role, email.trim())
+    setError('')
+    signIn(role, email.trim().toLowerCase())
   }
 
   return (
@@ -52,11 +60,11 @@ export function LoginScreen() {
           <div className="login-mobile-brand"><span className="login-brand-mark"><GraduationCap size={22} /></span><strong>مَدار</strong></div>
           <span className="login-eyebrow">مرحباً بعودتك</span>
           <h2>تسجيل الدخول</h2>
-          <p className="login-intro">أدخل بياناتك واختر نوع الحساب للمتابعة.</p>
+          <p className="login-intro">اختر نوع الحساب، وستظهر بيانات الدخول التجريبية الخاصة به.</p>
           <label className="login-label">نوع الحساب</label>
           <div className="role-grid">
             {roleOptions.map(({ role: itemRole, icon: Icon, description }) => (
-              <button type="button" key={itemRole} className={`role-option ${role === itemRole ? 'selected' : ''}`} onClick={() => setRole(itemRole)}>
+              <button type="button" key={itemRole} className={`role-option ${role === itemRole ? 'selected' : ''}`} onClick={() => chooseRole(itemRole)} aria-pressed={role === itemRole}>
                 <Icon size={18} /><span><strong>{roleLabels[itemRole]}</strong><small>{description}</small></span><i />
               </button>
             ))}
@@ -67,7 +75,7 @@ export function LoginScreen() {
           <div className="login-input-wrap"><LockKeyhole size={17} /><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
           {error && <p className="login-error" role="alert">{error}</p>}
           <button className="login-submit" type="submit">الدخول إلى النظام <ArrowLeft size={17} /></button>
-          <div className="demo-hint"><UserRound size={15} /><span>حساب تجريبي: اختر الدور واستخدم كلمة المرور <bdi>Madar2026</bdi></span></div>
+          <div className="demo-hint"><UserRound size={15} /><span>كلمة المرور التجريبية لجميع الحسابات: <bdi>{DEMO_PASSWORD}</bdi></span></div>
           <small className="login-disclaimer">نسخة تجريبية ببيانات محلية، وليست نظام مصادقة إنتاجياً.</small>
         </form>
       </section>
