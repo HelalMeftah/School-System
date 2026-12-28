@@ -40,6 +40,12 @@ npm run dev
 
 The API runs at `http://localhost:4000`. Keep it running while using the frontend.
 
+## Student data integration
+
+The student directory requests records from `VITE_API_URL` (default: `http://localhost:4000/api`). Copy `.env.example` to `.env` and adjust the URL when the API is hosted elsewhere.
+
+When the API or MySQL is unavailable, the frontend shows the bundled demo students and clearly labels that data as local-only. New students created in demo mode are not persisted. When connected, new students are inserted through the API; the selected grade is linked to the first class whose `grade_level` exactly matches it, if such a class exists.
+
 ## API endpoints currently scaffolded
 
 - `GET /api` — API information
