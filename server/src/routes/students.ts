@@ -23,6 +23,7 @@ const createStudentSchema = z.object({
   email: z.email().nullable().optional(),
   phone: z.string().trim().max(30).nullable().optional(),
   status: z.enum(['active', 'suspended', 'graduated']).default('active'),
+  gradeLevel: z.string().trim().max(60).optional(),
 })
 
 function serializeStudent(row: StudentRow) {
@@ -66,9 +67,17 @@ studentsRouter.post('/', async (request, response, next) => {
 
   try {
     const student = parsed.data
+    const [classRows] = student.gradeLevel
+      ? await getDatabase().execute<RowDataPacket[]>(
+          'SELECT id FROM classes WHERE grade_level = ? ORDER BY id LIMIT 1',
+          [student.gradeLevel],
+        )
+      : [[] as RowDataPacket[], []]
+    const classId = classRows[0]?.id ?? null
     const [result] = await getDatabase().execute<ResultSetHeader>(
-      'INSERT INTO students (student_number, first_name, last_name, email, phone, status) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO students (class_id, student_number, first_name, last_name, email, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [
+        classId,
         student.studentNumber,
         student.firstName,
         student.lastName,
