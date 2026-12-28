@@ -1,4 +1,4 @@
-export type Student = { id:string; name:string; grade:string; className:string; status:'نشط'|'معلّق'; attendance:string; avatar:string; color:string; guardian:string; phone:string }
+export type Student = { id:string; name:string; grade:string; className:string; status:'نشط'|'معلّق'|'متخرج'; attendance:string; avatar:string; color:string; guardian:string; phone:string }
 export const studentsSeed:Student[]=[
 {id:'ST-2024-001',name:'ليان أحمد العتيبي',grade:'الصف الثالث',className:'3 / أ',status:'نشط',attendance:'98%',avatar:'لأ',color:'blue',guardian:'أحمد العتيبي',phone:'0501234567'},
 {id:'ST-2024-008',name:'عبدالله محمد القحطاني',grade:'الصف السادس',className:'6 / ب',status:'نشط',attendance:'96%',avatar:'عم',color:'green',guardian:'محمد القحطاني',phone:'0502345678'},
