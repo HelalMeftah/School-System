@@ -11,6 +11,8 @@ interface StudentRow extends RowDataPacket {
   email: string | null
   phone: string | null
   status: 'active' | 'suspended' | 'graduated'
+  class_name: string | null
+  grade_level: string | null
   created_at: Date
 }
 
@@ -23,14 +25,33 @@ const createStudentSchema = z.object({
   status: z.enum(['active', 'suspended', 'graduated']).default('active'),
 })
 
+function serializeStudent(row: StudentRow) {
+  return {
+    id: row.id,
+    studentNumber: row.student_number,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    email: row.email,
+    phone: row.phone,
+    status: row.status,
+    className: row.class_name,
+    grade: row.grade_level,
+    createdAt: row.created_at,
+  }
+}
+
 export const studentsRouter = Router()
 
 studentsRouter.get('/', async (_request, response, next) => {
   try {
     const [rows] = await getDatabase().execute<StudentRow[]>(
-      'SELECT id, student_number, first_name, last_name, email, phone, status, created_at FROM students ORDER BY created_at DESC',
+      `SELECT s.id, s.student_number, s.first_name, s.last_name, s.email, s.phone,
+              s.status, c.name AS class_name, c.grade_level, s.created_at
+       FROM students s
+       LEFT JOIN classes c ON c.id = s.class_id
+       ORDER BY s.created_at DESC`,
     )
-    response.json({ data: rows })
+    response.json({ data: rows.map(serializeStudent) })
   } catch (error) {
     next(error)
   }
@@ -56,7 +77,15 @@ studentsRouter.post('/', async (request, response, next) => {
         student.status,
       ],
     )
-    response.status(201).json({ data: { id: result.insertId, ...student } })
+    const [rows] = await getDatabase().execute<StudentRow[]>(
+      `SELECT s.id, s.student_number, s.first_name, s.last_name, s.email, s.phone,
+              s.status, c.name AS class_name, c.grade_level, s.created_at
+       FROM students s
+       LEFT JOIN classes c ON c.id = s.class_id
+       WHERE s.id = ? LIMIT 1`,
+      [result.insertId],
+    )
+    response.status(201).json({ data: serializeStudent(rows[0]!) })
   } catch (error) {
     next(error)
   }
