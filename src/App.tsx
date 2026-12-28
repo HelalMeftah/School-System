@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
+import { ProtectedRoute } from './components/auth/protected-route'
 import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
 import { classesSeed, studentsSeed, teachersSeed } from './data/mock-data'
 import { toCsv } from './lib/csv'
@@ -134,8 +135,11 @@ function LoginRoute() {
 }
 
 function ProtectedAppRoute() {
-  const user = useAuthStore((state) => state.user)
-  return user ? <AuthenticatedApp /> : <Navigate to="/login" replace />
+  return (
+    <ProtectedRoute>
+      <AuthenticatedApp />
+    </ProtectedRoute>
+  )
 }
 
 function App() {
