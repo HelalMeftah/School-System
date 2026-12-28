@@ -4,7 +4,7 @@ import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
 import { ProtectedRoute } from './components/auth/protected-route'
 import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
-import { classesSeed, studentsSeed, teachersSeed } from './data/mock-data'
+import { classesSeed, studentsSeed, teachersSeed, type Student } from './data/mock-data'
 import { toCsv } from './lib/csv'
 import { createStudent as createStudentRecord, getStudents } from './services/students-api'
 import {
@@ -15,7 +15,6 @@ import {
   ChevronLeft, Sparkles
 } from 'lucide-react'
 
-type Student = { id: string; name: string; grade: string; className: string; status: 'نشط' | 'معلّق'; attendance: string; avatar: string; color: string }
 type Section = 'dashboard' | 'students' | 'teachers' | 'classes' | 'attendance' | 'grades'
 
 const initialStudents: Student[] = studentsSeed
