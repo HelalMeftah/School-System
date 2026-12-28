@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
@@ -6,6 +6,7 @@ import { ProtectedRoute } from './components/auth/protected-route'
 import { canAccessSection, roleLabels, useAuthStore } from './stores/auth-store'
 import { classesSeed, studentsSeed, teachersSeed } from './data/mock-data'
 import { toCsv } from './lib/csv'
+import { createStudent as createStudentRecord, getStudents } from './services/students-api'
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
@@ -35,6 +36,8 @@ function AuthenticatedApp() {
   const signOut = useAuthStore((state) => state.signOut)
   const [section,setSection] = useState<Section>('dashboard')
   const [students,setStudents] = useState(initialStudents)
+  const [studentsLoading,setStudentsLoading] = useState(true)
+  const [studentsSource,setStudentsSource] = useState<'api' | 'demo'>('demo')
   const [query,setQuery] = useState('')
   const [filter,setFilter] = useState('الكل')
   const [showAdd,setShowAdd] = useState(false)
@@ -43,15 +46,62 @@ function AuthenticatedApp() {
   const [newGrade,setNewGrade] = useState('الصف الأول')
   const [notice,setNotice] = useState('')
   const [period,setPeriod] = useState('هذا الأسبوع')
+  useEffect(() => {
+    let active = true
+
+    getStudents()
+      .then((records) => {
+        if (!active) return
+        setStudents(records)
+        setStudentsSource('api')
+      })
+      .catch(() => {
+        if (!active) return
+        setStudents(initialStudents)
+        setStudentsSource('demo')
+        setNotice('تعذر الاتصال بقاعدة البيانات؛ يتم عرض بيانات تجريبية غير محفوظة.')
+      })
+      .finally(() => {
+        if (active) setStudentsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   const dateLabel = new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
 
   const filteredStudents = useMemo(() => students.filter(s => (s.name.includes(query) || s.id.toLowerCase().includes(query.toLowerCase())) && (filter==='الكل' || s.status===filter)),[students,query,filter])
 
-  const addStudent = () => {
+  const addStudent = async () => {
     if (!newName.trim()) return
-    const initials = newName.trim().split(' ').slice(0,2).map(x=>x[0]).join('')
-    setStudents(prev=>[{id:`ST-${new Date().getFullYear()}-${crypto.randomUUID().slice(0,8).toUpperCase()}`,name:newName.trim(),grade:newGrade,className:'1 / أ',status:'نشط',attendance:'100%',avatar:initials,color:'mint'},...prev])
-    setNewName(''); setShowAdd(false); setNotice('تمت إضافة الطالب بنجاح'); window.setTimeout(()=>setNotice(''),3000)
+    try {
+      if (studentsSource === 'api') {
+        const created = await createStudentRecord({ name: newName.trim(), grade: newGrade })
+        setStudents((previous) => [created, ...previous])
+        setNotice('تم حفظ الطالب في قاعدة البيانات بنجاح.')
+      } else {
+        const initials = newName.trim().split(' ').slice(0, 2).map((part) => part[0]).join('')
+        setStudents((previous) => [{
+          id: `LOCAL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+          name: newName.trim(),
+          grade: newGrade,
+          className: '1 / أ',
+          status: 'نشط',
+          attendance: '100%',
+          avatar: initials,
+          color: 'mint',
+          guardian: '—',
+          phone: '',
+        }, ...previous])
+        setNotice('أضيف الطالب محلياً فقط؛ لن تُحفظ البيانات بعد إغلاق الصفحة.')
+      }
+      setNewName('')
+      setShowAdd(false)
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'تعذر حفظ الطالب.')
+    }
   }
 
   const exportStudents = () => {
@@ -80,7 +130,7 @@ function AuthenticatedApp() {
         <div className="page-heading"><div><div className="eyebrow">{dateLabel} <span>•</span> الفصل الدراسي الأول</div><h1>{section==='dashboard'?`مرحباً بك، ${user.name} 👋`:pageTitles[section]}</h1><p>{section==='dashboard'?'إليك ملخص أداء المدرسة وكل ما تحتاج لمتابعته اليوم.':'تابع بيانات المدرسة ونظّم العمليات اليومية بكل سهولة.'}</p></div>{canAccessSection(user.role, 'students') && <div className="heading-actions"><button className="btn-secondary" onClick={exportStudents}><Download size={16}/> تصدير البيانات</button><button className="btn-primary" onClick={()=>{setSection('students');setShowAdd(true)}}><Plus size={17}/> {section==='students'?'إضافة طالب':'إجراء جديد'}</button></div>}</div>
 
         {section==='dashboard' && <Dashboard period={period} setPeriod={setPeriod} students={students} go={pageNav}/>}
-        {section==='students' && <Students students={filteredStudents} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onAdd={()=>setShowAdd(true)}/>}
+        {section==='students' && <><div className="data-source-note" role="status">{studentsLoading ? 'جارٍ تحميل سجلات الطلاب...' : studentsSource === 'api' ? 'متصل بقاعدة البيانات عبر API' : 'وضع تجريبي: البيانات المعروضة محلية فقط'}</div><Students students={filteredStudents} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onAdd={()=>setShowAdd(true)}/></>}
         {section==='teachers' && <Directory title="المعلمون" subtitle="قائمة الكادر التعليمي بالمدرسة" people={[['أحمد عبدالله','رياضيات','12 سنة','أع','mint'],['ريم خالد','لغة عربية','8 سنوات','رك','lavender'],['خالد محمد','علوم','10 سنوات','خم','peach'],['نورة سعد','لغة إنجليزية','6 سنوات','نس','pink']]} />}
         {section==='classes' && <Classes/>}
         {section==='attendance' && <Attendance/>}
