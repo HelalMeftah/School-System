@@ -67,13 +67,14 @@ studentsRouter.post('/', async (request, response, next) => {
 
   try {
     const student = parsed.data
-    const [classRows] = student.gradeLevel
-      ? await getDatabase().execute<RowDataPacket[]>(
-          'SELECT id FROM classes WHERE grade_level = ? ORDER BY id LIMIT 1',
-          [student.gradeLevel],
-        )
-      : [[] as RowDataPacket[], []]
-    const classId = classRows[0]?.id ?? null
+    let classId: number | null = null
+    if (student.gradeLevel) {
+      const [classRows] = await getDatabase().execute<(RowDataPacket & { id: number })[]>(
+        'SELECT id FROM classes WHERE grade_level = ? ORDER BY id LIMIT 1',
+        [student.gradeLevel],
+      )
+      classId = classRows[0]?.id ?? null
+    }
     const [result] = await getDatabase().execute<ResultSetHeader>(
       'INSERT INTO students (class_id, student_number, first_name, last_name, email, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [
