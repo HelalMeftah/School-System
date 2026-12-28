@@ -84,6 +84,7 @@ export async function createStudent(input: NewStudentInput): Promise<Student> {
       lastName,
       phone: input.phone?.trim() || null,
       status: 'active',
+      gradeLevel: input.grade,
     }),
   })
   return mapStudent(result.data)
