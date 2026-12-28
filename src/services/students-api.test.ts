@@ -34,7 +34,8 @@ describe('students API client', () => {
 
   it('sends a create request and maps the created record', async () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as { firstName: string; lastName: string }
+      const body = JSON.parse(String(init?.body)) as { firstName: string; lastName: string; gradeLevel: string }
+      expect(body.gradeLevel).toBe('الصف الرابع')
       return new Response(JSON.stringify({
         data: {
           id: 13,
