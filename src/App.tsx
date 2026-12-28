@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppearanceControls } from './components/shared/appearance-controls'
 import { LoginScreen } from './components/auth/login-screen'
 import { ProtectedRoute } from './components/auth/protected-route'
@@ -131,7 +131,22 @@ function Grades() {
 }
 function LoginRoute() {
   const user = useAuthStore((state) => state.user)
-  return user ? <Navigate to="/" replace /> : <LoginScreen />
+  const location = useLocation()
+  const requestedPath = (
+    location.state as
+      | { from?: { pathname?: string; search?: string; hash?: string } }
+      | null
+  )?.from
+
+  const destination = requestedPath?.pathname
+    ? {
+        pathname: requestedPath.pathname,
+        search: requestedPath.search ?? '',
+        hash: requestedPath.hash ?? '',
+      }
+    : '/'
+
+  return user ? <Navigate to={destination} replace /> : <LoginScreen />
 }
 
 function ProtectedAppRoute() {
