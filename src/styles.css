@@ -406,3 +406,183 @@ button, input, select { transition: background-color .18s ease, border-color .18
   .login-card { padding: 0.9rem; }
   .role-option { padding: 0.65rem; }
 }
+
+/* --------------------------------------------------------------------------
+   UI/UX polish pass: readability, interaction feedback, accessibility.
+   Appended as one layer so it can be reviewed or reverted as a unit.
+   -------------------------------------------------------------------------- */
+
+/* Readability: the legacy screens used 8-10px text; lift the floor. */
+body { line-height: 1.65; }
+.nav-item { font-size: 13px; padding: 12px; }
+.nav-caption, .brand span, .breadcrumb, .date-chip { font-size: 11px; }
+.school-switch strong, .profile strong { font-size: 12px; }
+.school-switch span, .profile span { font-size: 10.5px; }
+.eyebrow { font-size: 11.5px; }
+h1 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.35; }
+.page-heading p, .section-title-row p, .panel-heading p { font-size: 12px; line-height: 1.7; }
+.section-title-row h2 { font-size: 16px; }
+.panel-heading h3 { font-size: 13.5px; }
+.btn-primary, .btn-secondary { min-height: 40px; font-size: 12.5px; border-radius: 10px; padding-inline: 16px; }
+.stat-top { font-size: 12px; }
+.stat-bottom { font-size: 11px; }
+.stat-change { font-size: 11px; }
+.schedule-info strong { font-size: 12.5px; }
+.schedule-info span, .schedule-time, .schedule-status { font-size: 11px; }
+th { font-size: 11.5px; padding: 12px; }
+td { font-size: 12px; padding: 12px; }
+.person-cell strong { font-size: 12.5px; }
+.status-pill { font-size: 11px; padding: 5px 10px; border-radius: 999px; font-weight: 600; }
+.footer { font-size: 11px; }
+.search-box { height: 42px; border-radius: 10px; }
+.search-box input { font-size: 13px; }
+.period-select, .toolbar-filters select { min-height: 40px; font-size: 12.5px; border-radius: 10px; padding-inline: 12px; }
+.table-meta { font-size: 11.5px; }
+.person-card strong { font-size: 13px; }
+.person-card span { font-size: 11.5px; }
+.person-card small { font-size: 11px; }
+.class-card h3 { font-size: 15px; }
+.class-card p, .class-foot > span { font-size: 11.5px; }
+.alert-row div strong, .grade-row > strong, .grade-row > b { font-size: 12.5px; }
+.alert-row div span, .attendance-breakdown span { font-size: 11px; }
+.modal label { font-size: 12px; }
+.modal input, .modal select { height: 44px; font-size: 13px; border-radius: 10px; }
+.count-chip { font-size: 11px; border-radius: 999px; padding: 6px 11px; font-weight: 600; }
+.text-link { font-size: 11.5px; font-weight: 600; }
+.empty-state strong { font-size: 14px; }
+.empty-state span { font-size: 12px; }
+.welcome-copy h2 { font-size: clamp(19px, 2.4vw, 24px); line-height: 1.45; }
+.welcome-copy p { font-size: 12.5px; line-height: 1.85; }
+.welcome-tag { font-size: 11px; padding: 5px 11px; }
+.banner-side-note span, .banner-side-note small { font-size: 11px; }
+
+/* Contrast: muted text a step darker in light mode. */
+:root:not([data-theme="dark"]) {
+  --foreground-muted: #55647c;
+  --foreground-subtle: #6d7b92;
+}
+
+/* Surfaces: softer corners, gentle depth, hover lift on cards. */
+.stat-card, .panel { border-radius: 16px; }
+.stat-card, .person-card, .class-card {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.stat-card:hover, .person-card:hover, .class-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: 0 16px 36px rgb(22 40 72 / 10%);
+}
+:root[data-theme="dark"] .stat-card:hover,
+:root[data-theme="dark"] .person-card:hover,
+:root[data-theme="dark"] .class-card:hover { box-shadow: 0 16px 36px rgb(0 0 0 / 35%); }
+.person-card, .class-card { border-radius: 14px; background: var(--surface); }
+.stat-icon, .class-symbol, .grade-icon { border-radius: 12px; }
+
+/* Sidebar: clearer active state with an accent edge (RTL-aware). */
+.sidebar { box-shadow: -6px 0 24px rgb(22 40 72 / 4%); }
+.nav-item { position: relative; border-radius: 11px; transition: background-color .18s ease, color .18s ease, transform .18s ease; }
+.nav-item:hover { transform: translateX(-2px); }
+.nav-item.active::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 22%; bottom: 22%;
+  width: 3px; border-radius: 3px; background: var(--accent);
+}
+.nav-item.active small { background: var(--surface); color: var(--brand); }
+.school-switch { border-radius: 13px; transition: border-color .18s ease, background-color .18s ease; }
+.school-switch:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+
+/* Topbar stays reachable while scrolling long pages. */
+.topbar {
+  position: sticky; top: 0; z-index: 6;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.icon-button, .appearance-button { border-radius: 11px; transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .15s ease; }
+.icon-button:hover, .appearance-button:hover { background: var(--brand-soft); color: var(--brand); border-color: var(--border-strong); }
+.icon-button:active, .appearance-button:active { transform: scale(.94); }
+
+/* Buttons: tactile press, clearer disabled, dark-mode primary keeps contrast. */
+.btn-primary:hover { box-shadow: 0 8px 18px rgb(30 58 138 / 22%); transform: translateY(-1px); }
+.btn-primary:active, .btn-secondary:active, .login-submit:active { transform: translateY(0) scale(.985); }
+.btn-secondary:hover { background: var(--surface-hover); }
+button:disabled { cursor: not-allowed; box-shadow: none; transform: none; }
+:root[data-theme="dark"] .btn-primary,
+:root[data-theme="dark"] .login-submit { color: #101f3d; font-weight: 700; }
+
+/* Forms: visible focus ring everywhere, not just border color. */
+.search-box:focus-within, .modal input:focus, .modal select:focus,
+.period-select:focus, .toolbar-filters select:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+  outline: none;
+}
+.search-box { transition: border-color .18s ease, box-shadow .18s ease; }
+::placeholder { color: var(--foreground-subtle); opacity: 1; }
+
+/* Tables: row hover + sticky header inside scroll areas. */
+tbody tr { transition: background-color .15s ease; }
+tbody tr:hover { background: var(--surface-hover); }
+.table-wrap { scrollbar-width: thin; }
+.table-wrap thead th { position: sticky; top: 0; z-index: 1; }
+
+/* Progress + chart micro-interactions. */
+.mini-progress i, .wide-progress i, .grade-progress i { transition: width .6s ease; }
+.bar { transition: filter .18s ease, transform .18s ease; transform-origin: bottom; }
+.bar-group:hover .bar { filter: brightness(1.12); }
+.schedule-item { border-radius: 10px; padding-inline: 8px; margin-inline: -8px; transition: background-color .15s ease; }
+.schedule-item:hover { background: var(--surface-hover); }
+
+/* Login: role cards lift, submit feels responsive. */
+.role-option { transition: border-color .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.role-option:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: 0 10px 22px rgb(22 40 72 / 8%); }
+.role-option.selected { box-shadow: 0 0 0 1px var(--brand), 0 10px 22px rgb(30 58 138 / 12%); }
+.login-submit { transition: background-color .18s ease, transform .15s ease, box-shadow .18s ease; }
+.login-submit:hover { box-shadow: 0 10px 22px rgb(30 58 138 / 25%); }
+.login-card { border-radius: 22px; }
+
+/* Modal + toast entrance (disabled under reduced motion below). */
+@keyframes madar-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes madar-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes madar-toast { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.modal-backdrop { animation: madar-fade .18s ease; }
+.modal { animation: madar-pop .22s ease; border-radius: 18px; }
+.toast { animation: madar-toast .25s ease; border-radius: 12px; font-size: 12.5px; }
+
+/* Keyboard focus: consistent, clearly visible ring. */
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
+.nav-item:focus-visible, .btn-primary:focus-visible, .btn-secondary:focus-visible { outline-offset: 3px; }
+
+/* Scrollbars: slim and theme-aware. */
+* { scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid var(--background); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Mobile: bigger touch targets, no cramped actions. */
+@media (max-width: 800px) {
+  .nav-item { min-height: 46px; font-size: 13.5px; }
+  .icon-button, .appearance-button { width: 40px; height: 40px; }
+  .btn-primary, .btn-secondary { min-height: 44px; }
+  .heading-actions .btn-secondary { display: inline-flex; }
+  .content { padding-bottom: 28px; }
+  .toast { inset-inline: 16px; bottom: 16px; }
+}
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .stat-card { padding: 16px; }
+  .welcome-banner { border-radius: 16px; }
+  .modal { padding: 18px; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions button { width: 100%; }
+}
+
+/* Respect users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .stat-card:hover, .person-card:hover, .class-card:hover,
+  .role-option:hover, .nav-item:hover, .btn-primary:hover { transform: none; }
+}
