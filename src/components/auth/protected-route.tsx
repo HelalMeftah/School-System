@@ -4,7 +4,7 @@ import { canAccessSection, useAuthStore } from '../../stores/auth-store'
 
 interface ProtectedRouteProps {
   children: ReactNode
-  requiredSection?: string
+  requiredSection?: string | undefined
 }
 
 export function ProtectedRoute({ children, requiredSection }: ProtectedRouteProps) {
