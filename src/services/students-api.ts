@@ -28,7 +28,7 @@ function mapStudent(record: ApiStudent): Student {
     name,
     grade: record.grade ?? 'غير محدد',
     className: record.className ?? 'غير محدد',
-    status: record.status === 'active' ? 'نشط' : 'معلّق',
+    status: record.status === 'active' ? 'نشط' : record.status === 'suspended' ? 'معلّق' : 'متخرج',
     attendance: '—',
     avatar: initials,
     color: 'blue',
