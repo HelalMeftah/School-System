@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList,
   Settings, Search, Bell, ChevronDown, Plus, ArrowUpLeft, MoreHorizontal,
   TrendingUp, Clock3, CalendarDays, Download,
-  Menu, X, CheckCircle2, AlertCircle, BookMarked, Building2, SlidersHorizontal,
+  Menu, X, CheckCircle2, AlertCircle, BookMarked, Building2,
   ChevronLeft, Sparkles
 } from 'lucide-react'
 
@@ -45,6 +45,7 @@ function AuthenticatedApp() {
   const [newGrade,setNewGrade] = useState('الصف الأول')
   const [notice,setNotice] = useState('')
   const [period,setPeriod] = useState('هذا الأسبوع')
+  const [sortBy,setSortBy] = useState<'name'|'attendance'>('name')
   useEffect(() => {
     let active = true
 
@@ -71,20 +72,22 @@ function AuthenticatedApp() {
 
   const dateLabel = new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
 
-  const filteredStudents = useMemo(() => students.filter(s => (s.name.includes(query) || s.id.toLowerCase().includes(query.toLowerCase())) && (filter==='الكل' || s.status===filter)),[students,query,filter])
+  const filteredStudents = useMemo(() => students.filter(s => (s.name.includes(query.trim()) || s.id.toLowerCase().includes(query.trim().toLowerCase())) && (filter==='الكل' || s.status===filter)).sort((a,b)=> sortBy==='attendance' ? Number.parseFloat(a.attendance)-Number.parseFloat(b.attendance) : a.name.localeCompare(b.name,'ar')),[students,query,filter,sortBy])
 
   const addStudent = async () => {
-    if (!newName.trim()) return
+    const cleanName = newName.trim().replace(/\s+/g,' ')
+    if (cleanName.length < 3 || cleanName.length > 80) { setNotice('اسم الطالب يجب أن يكون بين 3 و80 حرفًا.'); return }
+    if (students.some((student) => student.name.trim().toLowerCase() === cleanName.toLowerCase() && student.grade === newGrade)) { setNotice('يوجد طالب بنفس الاسم في هذا الصف؛ تحقق قبل الإضافة.'); return }
     try {
       if (studentsSource === 'api') {
-        const created = await createStudentRecord({ name: newName.trim(), grade: newGrade })
+        const created = await createStudentRecord({ name: cleanName, grade: newGrade })
         setStudents((previous) => [created, ...previous])
         setNotice('تم حفظ الطالب في قاعدة البيانات بنجاح.')
       } else {
-        const initials = newName.trim().split(' ').slice(0, 2).map((part) => part[0]).join('')
+        const initials = cleanName.split(' ').slice(0, 2).map((part) => part[0]).join('')
         setStudents((previous) => [{
           id: `LOCAL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-          name: newName.trim(),
+          name: cleanName,
           grade: newGrade,
           className: '1 / أ',
           status: 'نشط',
@@ -129,7 +132,7 @@ function AuthenticatedApp() {
         <div className="page-heading"><div><div className="eyebrow">{dateLabel} <span>•</span> الفصل الدراسي الأول</div><h1>{section==='dashboard'?`مرحباً بك، ${user.name} 👋`:pageTitles[section]}</h1><p>{section==='dashboard'?'إليك ملخص أداء المدرسة وكل ما تحتاج لمتابعته اليوم.':'تابع بيانات المدرسة ونظّم العمليات اليومية بكل سهولة.'}</p></div>{canAccessSection(user.role, 'students') && <div className="heading-actions"><button className="btn-secondary" onClick={exportStudents}><Download size={16}/> تصدير البيانات</button><button className="btn-primary" onClick={()=>{setSection('students');setShowAdd(true)}}><Plus size={17}/> {section==='students'?'إضافة طالب':'إجراء جديد'}</button></div>}</div>
 
         {section==='dashboard' && <Dashboard period={period} setPeriod={setPeriod} students={students} go={pageNav}/>}
-        {section==='students' && <><div className="data-source-note" role="status">{studentsLoading ? 'جارٍ تحميل سجلات الطلاب...' : studentsSource === 'api' ? 'متصل بقاعدة البيانات عبر API' : 'وضع تجريبي: البيانات المعروضة محلية فقط'}</div><Students students={filteredStudents} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onAdd={()=>setShowAdd(true)}/></>}
+        {section==='students' && <><div className="data-source-note" role="status">{studentsLoading ? 'جارٍ تحميل سجلات الطلاب...' : studentsSource === 'api' ? 'متصل بقاعدة البيانات عبر API' : 'وضع تجريبي: البيانات المعروضة محلية فقط'}</div><Students students={filteredStudents} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} sortBy={sortBy} setSortBy={setSortBy} onAdd={()=>setShowAdd(true)}/></>}
         {section==='teachers' && <Directory title="المعلمون" subtitle="قائمة الكادر التعليمي بالمدرسة" people={[['أحمد عبدالله','رياضيات','12 سنة','أع','mint'],['ريم خالد','لغة عربية','8 سنوات','رك','lavender'],['خالد محمد','علوم','10 سنوات','خم','peach'],['نورة سعد','لغة إنجليزية','6 سنوات','نس','pink']]} />}
         {section==='classes' && <Classes/>}
         {section==='attendance' && <Attendance/>}
@@ -138,7 +141,7 @@ function AuthenticatedApp() {
       <footer className="footer"><span>© 2026 مَدار لإدارة المدارس</span><span>صُنع بعناية لتجربة تعليمية أفضل</span></footer>
     </main>
 
-    {showAdd && <div className="modal-backdrop" onClick={()=>setShowAdd(false)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="modal-kicker">سجل المدرسة</span><h2>إضافة طالب جديد</h2></div><button className="icon-button" onClick={()=>setShowAdd(false)}><X size={19}/></button></div><label>اسم الطالب</label><input autoFocus value={newName} onChange={e=>setNewName(e.target.value)} placeholder="أدخل الاسم الكامل"/><label>الصف الدراسي</label><select value={newGrade} onChange={e=>setNewGrade(e.target.value)}>{['الصف الأول','الصف الثاني','الصف الثالث','الصف الرابع','الصف الخامس','الصف السادس'].map(x=><option key={x}>{x}</option>)}</select><div className="modal-actions"><button className="btn-secondary" onClick={()=>setShowAdd(false)}>إلغاء</button><button className="btn-primary" onClick={addStudent} disabled={!newName.trim()}><Plus size={16}/> حفظ الطالب</button></div></div></div>}
+    {showAdd && <div className="modal-backdrop" onClick={()=>setShowAdd(false)} onKeyDown={e=>{if(e.key==='Escape')setShowAdd(false)}}><div className="modal" role="dialog" aria-modal="true" aria-label="إضافة طالب جديد" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><span className="modal-kicker">سجل المدرسة</span><h2>إضافة طالب جديد</h2></div><button className="icon-button" onClick={()=>setShowAdd(false)}><X size={19}/></button></div><label>اسم الطالب</label><input autoFocus value={newName} onChange={e=>setNewName(e.target.value)} placeholder="أدخل الاسم الكامل" maxLength={80} autoComplete="name"/><label>الصف الدراسي</label><select value={newGrade} onChange={e=>setNewGrade(e.target.value)}>{['الصف الأول','الصف الثاني','الصف الثالث','الصف الرابع','الصف الخامس','الصف السادس'].map(x=><option key={x}>{x}</option>)}</select><div className="modal-actions"><button className="btn-secondary" onClick={()=>setShowAdd(false)}>إلغاء</button><button className="btn-primary" onClick={addStudent} disabled={!newName.trim()}><Plus size={16}/> حفظ الطالب</button></div></div></div>}
     {notice && <div className="toast"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
   </div>
 }
@@ -154,15 +157,16 @@ function Dashboard({period,setPeriod,students,go}:{period:string;setPeriod:(v:st
     <div className="stats-grid">{stats.map(s=>{const Icon=s.icon;return <div className="stat-card" key={s.label}><div className="stat-top"><span>{s.label}</span><div className={`stat-icon ${s.tone}`}><Icon size={19}/></div></div><div className="stat-value">{s.value}</div><div className="stat-bottom"><span className="stat-change"><TrendingUp size={14}/>{s.change}</span><span>{s.note}</span></div></div>})}</div>
     <div className="dashboard-grid"><section className="panel attendance-panel"><div className="panel-heading"><div><h3>إحصائيات الحضور</h3><p>معدل حضور الطلاب خلال آخر ١٢ أسبوعاً</p></div><button className="more-button" aria-label="عرض تفاصيل الحضور" onClick={()=>go('attendance')}><MoreHorizontal size={20}/></button></div><div className="chart-legend"><span><i className="legend-dot present"/> الحضور</span><span><i className="legend-dot absent"/> الغياب</span></div><div className="bar-chart"><div className="chart-y-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div className="chart-plot"><div className="chart-grid-lines"><i/><i/><i/><i/><i/></div><div className="bars">{bars.map((v,i)=><div className="bar-group" key={i}><div className="bar-pair"><div className="bar absent-bar" style={{height:`${100-v}%`}}/><div className="bar present-bar" style={{height:`${v}%`}}/></div><span>{['أ','ب','ج','د','هـ','و','ز','ح','ط','ي','ك','ل'][i]}</span></div>)}</div></div></div></section>
     <section className="panel schedule-panel"><div className="panel-heading"><div><h3>جدول اليوم</h3><p>{scheduleDate}</p></div><button className="text-link" onClick={()=>go('classes')}>عرض الجدول <ArrowUpLeft size={14}/></button></div><div className="schedule-list">{[['07:30','الرياضيات','الصف الثالث - أ','أحمد عبدالله','violet'],['09:00','اللغة العربية','الصف السادس - ب','ريم خالد','blue'],['10:30','العلوم','الصف الرابع - أ','خالد محمد','green'],['12:00','اللغة الإنجليزية','الصف الخامس - ج','نورة سعد','orange']].map((x,i)=><div className="schedule-item" key={x[0]}><div className="schedule-time">{x[0]}</div><div className={`schedule-line ${x[4]}`}/><div className="schedule-info"><strong>{x[1]}</strong><span>{x[2]} · {x[3]}</span></div><span className={`schedule-status ${i===0?'live':''}`}>{i===0?'جارٍ الآن':'لاحقاً'}</span></div>)}</div></section></div>
+    <section className="panel insights-panel"><div className="panel-heading"><div><h3>رؤى تحتاج متابعة</h3><p>تحليل سريع من بيانات الطلاب الحالية</p></div><span className="count-chip">تحليل تلقائي</span></div><div className="insights-grid"><div><strong>{students.filter(s=>Number.parseFloat(s.attendance)<90).length}</strong><span>طالب حضوره أقل من 90%</span></div><div><strong>{students.filter(s=>s.status!=='نشط').length}</strong><span>سجل غير نشط يحتاج مراجعة</span></div><div><strong>{students.filter(s=>!s.phone).length}</strong><span>طالب دون رقم تواصل مسجل</span></div></div></section>
     <section className="panel recent-panel"><div className="panel-heading"><div><h3>أحدث الطلاب المسجلين</h3><p>آخر الطلاب الذين تمت إضافتهم إلى النظام</p></div><button className="text-link" onClick={()=>go('students')}>عرض جميع الطلاب <ArrowUpLeft size={14}/></button></div><StudentTable students={students.slice(0,4)}/></section>
   </>
 }
 
-function Students({students,query,setQuery,filter,setFilter,onAdd}:{students:Student[];query:string;setQuery:(v:string)=>void;filter:string;setFilter:(v:string)=>void;onAdd:()=>void}) {
-  return <section className="panel directory-panel"><div className="directory-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث باسم الطالب أو رقمه..."/></div><div className="toolbar-filters"><select value={filter} onChange={e=>setFilter(e.target.value)}><option>الكل</option><option>نشط</option><option>معلّق</option><option>متخرج</option></select><button className="btn-secondary"><SlidersHorizontal size={16}/> تصفية</button></div></div><div className="table-meta"><span>عرض <strong>{students.length}</strong> طالب</span><button className="text-link" onClick={onAdd}><Plus size={15}/> إضافة طالب جديد</button></div><StudentTable students={students}/></section>
+function Students({students,query,setQuery,filter,setFilter,sortBy,setSortBy,onAdd}:{students:Student[];query:string;setQuery:(v:string)=>void;filter:string;setFilter:(v:string)=>void;sortBy:'name'|'attendance';setSortBy:(v:'name'|'attendance')=>void;onAdd:()=>void}) {
+  return <section className="panel directory-panel"><div className="directory-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث باسم الطالب أو رقمه..."/></div><div className="toolbar-filters"><select value={filter} onChange={e=>setFilter(e.target.value)}><option>الكل</option><option>نشط</option><option>معلّق</option><option>متخرج</option></select><select aria-label="ترتيب الطلاب" value={sortBy} onChange={e=>setSortBy(e.target.value as 'name'|'attendance')}><option value="name">ترتيب بالاسم</option><option value="attendance">الأقل حضورًا أولًا</option></select></div></div><div className="table-meta"><span>عرض <strong>{students.length}</strong> طالب</span><button className="text-link" onClick={onAdd}><Plus size={15}/> إضافة طالب جديد</button></div><StudentTable students={students}/></section>
 }
 function StudentTable({students}:{students:Student[]}) {
-  return <div className="table-wrap"><table><thead><tr><th>الطالب</th><th>رقم الطالب</th><th>الصف والفصل</th><th>نسبة الحضور</th><th>الحالة</th><th></th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><div className="person-cell"><div className={`person-avatar ${s.color}`}>{s.avatar}</div><strong>{s.name}</strong></div></td><td className="muted-cell">{s.id}</td><td>{s.grade} · {s.className}</td><td><div className="attendance-cell"><div className="mini-progress"><i style={{width:s.attendance}}/></div><span>{s.attendance}</span></div></td><td><span className={`status-pill ${s.status==='نشط'?'status-active':'status-paused'}`}>{s.status}</span></td><td><button className="row-more" aria-label="خيارات"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table>{students.length===0&&<div className="empty-state"><Search size={25}/><strong>لا توجد نتائج</strong><span>جرّب تغيير كلمة البحث أو التصفية.</span></div>}</div>
+  return <div className="table-wrap"><table><thead><tr><th>الطالب</th><th>رقم الطالب</th><th>الصف والفصل</th><th>نسبة الحضور</th><th>الحالة</th><th></th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><div className="person-cell"><div className={`person-avatar ${s.color}`}>{s.avatar}</div><strong>{s.name}</strong></div></td><td className="muted-cell">{s.id}</td><td>{s.grade} · {s.className}</td><td><div className="attendance-cell"><div className="mini-progress"><i style={{width:s.attendance}}/></div><span>{s.attendance}</span>{Number.parseFloat(s.attendance)<90 && <span className="risk-badge">متابعة</span>}</div></td><td><span className={`status-pill ${s.status==='نشط'?'status-active':'status-paused'}`}>{s.status}</span></td><td><button className="row-more" aria-label="خيارات"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table>{students.length===0&&<div className="empty-state"><Search size={25}/><strong>لا توجد نتائج</strong><span>جرّب تغيير كلمة البحث أو التصفية.</span></div>}</div>
 }
 function Directory({title,subtitle,people}:{title:string;subtitle:string;people:string[][]}) {
   return <section className="panel directory-panel"><div className="panel-heading directory-heading"><div><h3>{title}</h3><p>{subtitle}</p></div><span className="count-chip">{people.length} أعضاء</span></div><div className="people-grid">{people.map(p=><div className="person-card" key={p[0]}><div className={`person-avatar large ${p[4]}`}>{p[3]}</div><div><strong>{p[0]}</strong><span>{p[1]}</span><small>خبرة {p[2]}</small></div><button className="row-more"><MoreHorizontal size={18}/></button></div>)}</div></section>
