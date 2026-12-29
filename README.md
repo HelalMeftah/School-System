@@ -1,93 +1,42 @@
 # Madar (مدار) — School Management System
 
-Arabic-first school-management system built with React, TypeScript, and Vite. The project now includes a separate local Node.js API and a MySQL schema.
+Arabic-first (RTL) school-management system for a **local institution server with MySQL**. No demo accounts and no mock data: on first run the system asks you to create the school admin account, stored in MySQL with a scrypt-hashed password. Server-side sessions (HttpOnly cookie, 8-hour expiry, token stored as hash) and role permissions are enforced by the API.
 
-## Requirements
-
-- Node.js 22.12+ and npm 10+
-- MySQL Server 8.0+ (running locally)
-- MySQL Workbench (recommended, optional)
-
-## Run the frontend
-
+## Quick start (Docker, recommended)
 ```bash
-npm install
-npm run dev
+cp .env.compose.example .env   # then set strong MySQL passwords in .env
+docker compose up -d --build
 ```
+Open `http://localhost:8080`, create the first admin, then add classes, teachers, students and user accounts.
 
-## Set up the local MySQL database
+Full Arabic installation/handover guide: [docs/LOCAL-DEPLOYMENT-AR.md](docs/LOCAL-DEPLOYMENT-AR.md)
 
-1. Install and start MySQL Server on your computer.
-2. Open MySQL Workbench or the MySQL command-line client.
-3. Run the SQL script in `database/schema.sql`. It creates the `madar_school` database and the tables for users, students, teachers, classes, subjects, attendance, grades, fee invoices, and audit logs.
-4. Create a dedicated local database user and grant it access. Example (choose your own strong password):
-
-```sql
-CREATE USER 'madar_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_A_STRONG_PASSWORD';
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
-ON madar_school.* TO 'madar_app'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-5. Copy `server/.env.example` to `server/.env` and enter the local MySQL username/password. Never commit `server/.env`.
-6. Install the API dependencies and start the API:
-
+## Development
+Requirements: Node.js 22.12+, MySQL 8.
 ```bash
-cd server
-npm install
-npm run dev
+# database: run database/schema.sql, copy server/.env.example to server/.env
+npm ci
+cd server && npm ci && npm run dev   # API on :4000
+npm run dev                          # frontend on :5173, proxies /api to :4000
 ```
+If the API/MySQL is unavailable the UI shows a clear error and no fake data.
 
-The API runs at `http://localhost:4000`. Keep it running while using the frontend.
+## API (all protected except health/setup/login)
+- `GET /api/health`, `GET /api/auth/setup-status`, `POST /api/auth/setup` (only when no users exist), `POST /api/auth/login|logout`, `GET /api/auth/me`
+- `GET /api/dashboard/summary`
+- `GET|POST /api/users`, `PATCH /api/users/:id/active` (admin only)
+- `GET|POST|PUT|DELETE /api/students|teachers|classes`
+- `GET|POST /api/subjects`, `GET|POST /api/attendance`, `GET|POST /api/grades`
+- `GET /api/audit-logs` (admin only)
 
-## Student data integration
+Roles: `super_admin`, `school_admin`, `teacher`, `student`, `parent`. Students/parents only see records linked to their account (`students.user_id` / `students.guardian_user_id`).
 
-The student directory requests records from `VITE_API_URL` (default: `http://localhost:4000/api`). Copy `.env.example` to `.env` and adjust the URL when the API is hosted elsewhere.
-
-When the API or MySQL is unavailable, the frontend shows the bundled demo students and clearly labels that data as local-only. New students created in demo mode are not persisted. When connected, new students are inserted through the API; the selected grade is linked to the first class whose `grade_level` exactly matches it, if such a class exists.
-
-## API endpoints currently scaffolded
-
-- `GET /api` — API information
-- `GET /api/health` — API and MySQL connection status
-- `GET /api/students` — list students from MySQL
-- `POST /api/students` — create a student in MySQL
-
-Example request body for creating a student:
-
-```json
-{
-  "studentNumber": "STU-1001",
-  "firstName": "Ahmed",
-  "lastName": "Ali",
-  "email": "ahmed@example.com",
-  "phone": null,
-  "status": "active"
-}
-```
-
-## Quality checks
-
-Frontend:
-
+## Checks
 ```bash
-npm run typecheck
-npm run lint
-npm run test
-npm run build
+npm test && npm run build && npm run lint
+npm --prefix server run typecheck && npm --prefix server run build
 ```
 
-Backend (from repository root):
-
-```bash
-npm run api:typecheck
-npm run api:build
-```
-
-## GitHub Pages
-
-GitHub Pages hosts only the static frontend. It cannot run this Node.js API or access a MySQL database installed on your personal computer. MySQL-backed data is available when the API and database are running on the local machine. A remotely accessible deployment requires hosting the API and database separately with appropriate network security.
-
-## Security note
-
-The current login screen is still a demo login and has not yet been connected to server-side authentication. Do not enter real student or family information until authentication, role authorization, validation, backups, audit policies, and privacy safeguards are completed. Keep database credentials only in the ignored local `server/.env` file.
+## Notes
+- GitHub Pages can only host the static frontend; the real system needs the API + MySQL on the institution server (Docker Compose above).
+- Never commit `.env` files or real passwords. Put the app behind HTTPS on the internal network and set `COOKIE_SECURE=true`.

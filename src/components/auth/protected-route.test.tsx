@@ -5,7 +5,7 @@ import { ProtectedRoute } from './protected-route'
 import { useAuthStore } from '../../stores/auth-store'
 
 afterEach(() => {
-  useAuthStore.getState().signOut()
+  useAuthStore.getState().setUser(null)
   cleanup()
 })
 
@@ -36,13 +36,13 @@ describe('ProtectedRoute', () => {
   })
 
   it('renders protected content for a signed-in user', () => {
-    useAuthStore.getState().signIn('school_admin', 'admin@madar.edu')
+    useAuthStore.getState().setUser({id:1,name:'مدير',email:'admin@madar.edu',role:'school_admin',school:'مدرسة'})
     renderProtectedRoute()
     expect(screen.getByText('Protected content')).toBeTruthy()
   })
 
   it('redirects users who do not have the required section permission', () => {
-    useAuthStore.getState().signIn('student', 'student@madar.edu')
+    useAuthStore.getState().setUser({id:2,name:'طالب',email:'student@madar.edu',role:'student',school:'مدرسة'})
     renderProtectedRoute('students')
     expect(screen.getByText('Dashboard')).toBeTruthy()
     expect(screen.queryByText('Protected content')).toBeNull()

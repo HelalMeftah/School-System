@@ -1,0 +1,44 @@
+import type { AuthUser, UserRole } from '../stores/auth-store'
+const API_BASE=(import.meta.env.VITE_API_URL??'/api').replace(/\/$/,'')
+export class ApiError extends Error{status:number;constructor(message:string,status:number){super(message);this.status=status}}
+async function request<T>(path:string,init?:RequestInit):Promise<T>{
+  let response:Response
+  try{response=await fetch(`${API_BASE}${path}`,{...init,credentials:'include',headers:{Accept:'application/json',...(init?.body?{'Content-Type':'application/json'}:{}),...init?.headers}})}
+  catch{throw new ApiError('تعذر الاتصال بالخادم المحلي. تحقق من تشغيل مدار وMySQL ثم حدّث الصفحة.',0)}
+  const payload:unknown=await response.json().catch(()=>null)
+  if(!response.ok){const msg=typeof payload==='object'&&payload!==null&&'error' in payload&&typeof payload.error==='string'?payload.error:'حدث خطأ أثناء تنفيذ الطلب.';throw new ApiError(msg,response.status)}
+  return payload as T
+}
+const data=<T>(p:Promise<{data:T}>)=>p.then(r=>r.data)
+export interface StudentRecord{id:number;studentNumber:string;firstName:string;lastName:string;email:string|null;phone:string|null;status:'active'|'suspended'|'graduated';classId:number|null;className:string|null;grade:string|null}
+export interface TeacherRecord{id:number;employeeNumber:string;firstName:string;lastName:string;email:string|null;phone:string|null;specialization:string|null;status:string}
+export interface ClassRecord{id:number;name:string;gradeLevel:string;academicYear:string;capacity:number;studentCount:number;homeroomTeacherId:number|null}
+export interface SubjectRecord{id:number;name:string;subjectCode:string}
+export interface UserRecord{id:number;name:string;email:string;role:UserRole;isActive:number}
+export interface AttendanceRecord{id:number;studentId:number;studentName:string;attendanceDate:string;status:string;notes:string|null}
+export interface GradeRecord{id:number;studentId:number;studentName:string;subjectId:number;subjectName:string;assessmentName:string;score:number;maxScore:number;assessmentDate:string}
+export interface DashboardSummary{students:number;teachers:number;classes:number;users:number;grades:number;attendanceToday:{present:number;absent:number;late:number}}
+export const api={
+  setupStatus:()=>request<{needsSetup:boolean}>('/auth/setup-status'),
+  setup:(body:{schoolName:string;fullName:string;email:string;password:string})=>data(request<{data:AuthUser}>('/auth/setup',{method:'POST',body:JSON.stringify(body)})),
+  login:(email:string,password:string)=>data(request<{data:AuthUser}>('/auth/login',{method:'POST',body:JSON.stringify({email,password})})),
+  logout:()=>data(request<{data:{ok:boolean}}>('/auth/logout',{method:'POST'})),
+  me:()=>data(request<{data:AuthUser}>('/auth/me')),
+  summary:()=>data(request<{data:DashboardSummary}>('/dashboard/summary')),
+  students:()=>data(request<{data:StudentRecord[]}>('/students')),
+  createStudent:(body:Record<string,unknown>)=>data(request<{data:StudentRecord}>('/students',{method:'POST',body:JSON.stringify(body)})),
+  deleteStudent:(id:number)=>data(request<{data:{ok:boolean}}>(`/students/${id}`,{method:'DELETE'})),
+  teachers:()=>data(request<{data:TeacherRecord[]}>('/teachers')),
+  createTeacher:(body:Record<string,unknown>)=>data(request<{data:TeacherRecord}>('/teachers',{method:'POST',body:JSON.stringify(body)})),
+  classes:()=>data(request<{data:ClassRecord[]}>('/classes')),
+  createClass:(body:Record<string,unknown>)=>data(request<{data:ClassRecord}>('/classes',{method:'POST',body:JSON.stringify(body)})),
+  subjects:()=>data(request<{data:SubjectRecord[]}>('/subjects')),
+  createSubject:(body:{name:string;subjectCode:string})=>data(request<{data:SubjectRecord}>('/subjects',{method:'POST',body:JSON.stringify(body)})),
+  attendance:()=>data(request<{data:AttendanceRecord[]}>('/attendance')),
+  recordAttendance:(body:Record<string,unknown>)=>data(request<{data:{ok:boolean}}>('/attendance',{method:'POST',body:JSON.stringify(body)})),
+  grades:()=>data(request<{data:GradeRecord[]}>('/grades')),
+  createGrade:(body:Record<string,unknown>)=>data(request<{data:{id:number}}>('/grades',{method:'POST',body:JSON.stringify(body)})),
+  users:()=>data(request<{data:UserRecord[]}>('/users')),
+  createUser:(body:{fullName:string;email:string;password:string;role:UserRole})=>data(request<{data:UserRecord}>('/users',{method:'POST',body:JSON.stringify(body)})),
+  setUserActive:(id:number,isActive:boolean)=>data(request<{data:{id:number;isActive:number}}>(`/users/${id}/active`,{method:'PATCH',body:JSON.stringify({isActive})})),
+}

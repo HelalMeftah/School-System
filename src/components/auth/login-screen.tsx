@@ -1,84 +1,51 @@
-import { useState, type FormEvent } from 'react'
-import {
-  ArrowLeft, Eye, EyeOff, GraduationCap, LockKeyhole, Mail,
-  ShieldCheck, Users, BookOpen, UserRound, UserRoundCheck,
-} from 'lucide-react'
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, validateDemoCredentials } from '../../lib/demo-credentials'
-import { roleLabels, useAuthStore, type UserRole } from '../../stores/auth-store'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft, Building2, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react'
+import { api } from '../../services/api'
+import { useAuthStore } from '../../stores/auth-store'
 
-const roleOptions: { role: UserRole; icon: typeof ShieldCheck; description: string }[] = [
-  { role: 'school_admin', icon: ShieldCheck, description: 'إدارة المدرسة والعمليات اليومية' },
-  { role: 'teacher', icon: BookOpen, description: 'الفصول والحضور والدرجات' },
-  { role: 'student', icon: GraduationCap, description: 'متابعة الدرجات والتقدم الدراسي' },
-  { role: 'parent', icon: Users, description: 'متابعة الأبناء والحضور' },
-  { role: 'super_admin', icon: UserRoundCheck, description: 'إدارة النظام والمدارس' },
-]
-
-export function LoginScreen() {
-  const signIn = useAuthStore((state) => state.signIn)
-  const [role, setRole] = useState<UserRole>('school_admin')
-  const [email, setEmail] = useState(DEMO_ACCOUNTS.school_admin.email)
-  const [password, setPassword] = useState(DEMO_PASSWORD)
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
-
-  const chooseRole = (nextRole: UserRole) => {
-    setRole(nextRole)
-    setEmail(DEMO_ACCOUNTS[nextRole].email)
-    setError('')
+export function LoginScreen(){
+  const setUser=useAuthStore(s=>s.setUser)
+  const [mode,setMode]=useState<'loading'|'setup'|'login'|'error'>('loading')
+  const [schoolName,setSchoolName]=useState('')
+  const [fullName,setFullName]=useState('')
+  const [email,setEmail]=useState('')
+  const [password,setPassword]=useState('')
+  const [confirm,setConfirm]=useState('')
+  const [showPassword,setShowPassword]=useState(false)
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  useEffect(()=>{let active=true;api.setupStatus().then(r=>{if(active)setMode(r.needsSetup?'setup':'login')}).catch(e=>{if(active){setMode('error');setError(e instanceof Error?e.message:'تعذر الاتصال بالخادم.')}});return()=>{active=false}},[])
+  const submit=async(event:FormEvent)=>{
+    event.preventDefault();setError('')
+    if(mode==='setup'&&password!==confirm){setError('كلمتا المرور غير متطابقتين.');return}
+    setBusy(true)
+    try{const user=mode==='setup'?await api.setup({schoolName,fullName,email,password}):await api.login(email,password);setUser(user)}
+    catch(e){setError(e instanceof Error?e.message:'تعذر تسجيل الدخول.')}finally{setBusy(false)}
   }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const validationError = validateDemoCredentials(role, email, password)
-    if (validationError) {
-      setError(validationError)
-      return
-    }
-    setError('')
-    signIn(role, email.trim().toLowerCase())
-  }
-
-  return (
-    <main className="login-page" dir="rtl">
-      <section className="login-showcase">
-        <div className="login-brand"><span className="login-brand-mark"><GraduationCap size={25} /></span><span><strong>مَدار</strong><small>نظام الإدارة المدرسية</small></span></div>
-        <div className="login-message">
-          <span className="login-kicker">منظومة تعليمية متكاملة</span>
-          <h1>كل تفاصيل مدرستك،<br /><em>في مكان واحد.</em></h1>
-          <p>منصة تساعدك على إدارة العملية التعليمية بوضوح وسهولة، وتجمع الإدارة والمعلمين والطلاب وأولياء الأمور.</p>
-          <div className="login-benefits">
-            <span><ShieldCheck size={17} /> صلاحيات منظمة لكل مستخدم</span>
-            <span><Users size={17} /> تجربة متصلة لجميع أطراف المدرسة</span>
-            <span><LockKeyhole size={17} /> جلسة تجريبية محفوظة على هذا الجهاز</span>
-          </div>
-        </div>
-        <div className="login-showcase-footer">مَدار · نحو تجربة تعليمية أفضل</div>
-      </section>
-      <section className="login-form-side">
-        <form className="login-card" onSubmit={handleSubmit}>
-          <div className="login-mobile-brand"><span className="login-brand-mark"><GraduationCap size={22} /></span><strong>مَدار</strong></div>
-          <span className="login-eyebrow">مرحباً بعودتك</span>
-          <h2>تسجيل الدخول</h2>
-          <p className="login-intro">اختر نوع الحساب، وستظهر بيانات الدخول التجريبية الخاصة به.</p>
-          <label className="login-label">نوع الحساب</label>
-          <div className="role-grid">
-            {roleOptions.map(({ role: itemRole, icon: Icon, description }) => (
-              <button type="button" key={itemRole} className={`role-option ${role === itemRole ? 'selected' : ''}`} onClick={() => chooseRole(itemRole)} aria-pressed={role === itemRole}>
-                <Icon size={18} /><span><strong>{roleLabels[itemRole]}</strong><small>{description}</small></span><i />
-              </button>
-            ))}
-          </div>
-          <label className="login-label" htmlFor="login-email">البريد الإلكتروني</label>
-          <div className="login-input-wrap"><Mail size={17} /><input id="login-email" type="email" autoComplete="username" value={email} onChange={(event) => { setEmail(event.target.value); setError('') }} placeholder="name@school.edu" aria-describedby="demo-account-hint" required /></div>
-          <label className="login-label" htmlFor="login-password">كلمة المرور</label>
-          <div className="login-input-wrap"><LockKeyhole size={17} /><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setError('') }} required /><button type="button" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-          {error && <p className="login-error" role="alert" aria-live="polite">{error}</p>}
-          <button className="login-submit" type="submit">الدخول إلى النظام <ArrowLeft size={17} /></button>
-          <div className="demo-hint" id="demo-account-hint"><UserRound size={15} /><span>بيانات الحساب التجريبي: <bdi>{DEMO_ACCOUNTS[role].email}</bdi><br />كلمة المرور: <bdi>{DEMO_PASSWORD}</bdi></span></div>
-          <small className="login-disclaimer">نسخة تجريبية ببيانات محلية، وليست نظام مصادقة إنتاجياً.</small>
-        </form>
-      </section>
-    </main>
-  )
+  const isSetup=mode==='setup'
+  return <main className="login-page" dir="rtl">
+    <section className="login-showcase"><div className="login-brand"><span className="login-brand-mark"><GraduationCap size={25}/></span><span><strong>مَدار</strong><small>نظام الإدارة المدرسية</small></span></div>
+      <div className="login-message"><span className="login-kicker">نظام محلي للمؤسسة</span><h1>كل تفاصيل مدرستك،<br/><em>في مكان واحد.</em></h1><p>بيانات المؤسسة محفوظة في قاعدة MySQL على السيرفر المحلي، والدخول بحساب حقيقي وصلاحيات يفرضها الخادم.</p>
+      <div className="login-benefits"><span><ShieldCheck size={17}/> صلاحيات منظمة لكل مستخدم</span><span><LockKeyhole size={17}/> كلمات مرور مجزأة وجلسات آمنة</span></div></div>
+      <div className="login-showcase-footer">مَدار · نحو تجربة تعليمية أفضل</div></section>
+    <section className="login-form-side"><form className="login-card" onSubmit={submit}>
+      <div className="login-mobile-brand"><span className="login-brand-mark"><GraduationCap size={22}/></span><strong>مَدار</strong></div>
+      <span className="login-eyebrow">{isSetup?'الإعداد الأول':'مرحباً بعودتك'}</span>
+      <h2>{mode==='loading'?'جارٍ التحقق…':isSetup?'إنشاء حساب المدير':'تسجيل الدخول'}</h2>
+      <p className="login-intro">{isSetup?'لا توجد حسابات بعد. أنشئ حساب مدير المؤسسة؛ سيُحفظ في قاعدة البيانات ولن يظهر هذا الإعداد مجددًا.':'أدخل بريدك وكلمة المرور كما أنشأهما المدير.'}</p>
+      {mode==='loading'&&<p role="status">جارٍ الاتصال بالخادم المحلي…</p>}
+      {mode!=='loading'&&mode!=='error'&&<>
+      {isSetup&&<><label className="login-label" htmlFor="school-name">اسم المؤسسة / المدرسة</label><div className="login-input-wrap"><Building2 size={17}/><input id="school-name" value={schoolName} onChange={e=>setSchoolName(e.target.value)} required maxLength={160}/></div>
+      <label className="login-label" htmlFor="full-name">اسم المدير</label><div className="login-input-wrap"><UserRound size={17}/><input id="full-name" autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} required maxLength={160}/></div></>}
+      <label className="login-label" htmlFor="login-email">البريد الإلكتروني</label>
+      <div className="login-input-wrap"><Mail size={17}/><input id="login-email" type="email" autoComplete="username" value={email} onChange={e=>{setEmail(e.target.value);setError('')}} placeholder="admin@school.edu" required/></div>
+      <label className="login-label" htmlFor="login-password">كلمة المرور</label>
+      <div className="login-input-wrap"><LockKeyhole size={17}/><input id="login-password" type={showPassword?'text':'password'} autoComplete={isSetup?'new-password':'current-password'} value={password} onChange={e=>{setPassword(e.target.value);setError('')}} minLength={isSetup?10:undefined} required/><button type="button" aria-label={showPassword?'إخفاء كلمة المرور':'إظهار كلمة المرور'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div>
+      {isSetup&&<><label className="login-label" htmlFor="confirm-password">تأكيد كلمة المرور</label><div className="login-input-wrap"><LockKeyhole size={17}/><input id="confirm-password" type={showPassword?'text':'password'} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} minLength={10} required/></div><small className="login-disclaimer">10 أحرف على الأقل. احفظها في مكان آمن؛ لا توجد كلمة مرور افتراضية.</small></>}
+      </>}
+      {error&&<p className="login-error" role="alert" aria-live="polite">{error}</p>}
+      {mode==='error'&&<button className="login-submit" type="button" onClick={()=>window.location.reload()}>إعادة المحاولة</button>}
+      {(mode==='login'||mode==='setup')&&<button className="login-submit" type="submit" disabled={busy}>{busy?'جارٍ التنفيذ…':isSetup?'إنشاء المدير والدخول':'الدخول إلى النظام'} <ArrowLeft size={17}/></button>}
+    </form></section>
+  </main>
 }

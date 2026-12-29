@@ -1,0 +1,70 @@
+import { Router } from 'express'
+import type { ResultSetHeader, RowDataPacket } from 'mysql2'
+import { z } from 'zod'
+import { getDatabase } from '../config/database.js'
+import { audit } from '../lib/audit.js'
+import { hashPassword, verifyPassword } from '../lib/password.js'
+import { clearSessionCookie, createSession, hashToken, parseCookies, requireAuth, SESSION_COOKIE } from '../middleware/auth.js'
+
+export const authRouter=Router()
+const passwordSchema=z.string().min(10,'كلمة المرور 10 أحرف على الأقل').max(128)
+const setupSchema=z.object({schoolName:z.string().trim().min(2).max(160),fullName:z.string().trim().min(2).max(160),email:z.email().transform(v=>v.trim().toLowerCase()),password:passwordSchema})
+const loginSchema=z.object({email:z.email().transform(v=>v.trim().toLowerCase()),password:z.string().min(1).max(128)})
+interface UserRow extends RowDataPacket{id:number;full_name:string;email:string;password_hash:string;role:string;is_active:number}
+async function userCount(){const [r]=await getDatabase().execute<(RowDataPacket&{total:number})[]>('SELECT COUNT(*) AS total FROM users');return Number(r[0]?.total??0)}
+async function schoolName(){const [r]=await getDatabase().execute<(RowDataPacket&{setting_value:string})[]>("SELECT setting_value FROM school_settings WHERE setting_key='school_name' LIMIT 1");return r[0]?.setting_value??'المؤسسة التعليمية'}
+const pub=async(u:UserRow)=>({id:u.id,name:u.full_name,email:u.email,role:u.role,school:await schoolName()})
+
+authRouter.get('/setup-status',async(_req,res,next)=>{try{res.json({needsSetup:(await userCount())===0})}catch(e){next(e)}})
+
+authRouter.post('/setup',async(req,res,next)=>{
+  const parsed=setupSchema.safeParse(req.body)
+  if(!parsed.success){res.status(400).json({error:'تحقق من بيانات الإعداد وكلمة المرور (10 أحرف على الأقل).'});return}
+  const conn=await getDatabase().getConnection()
+  try{
+    await conn.beginTransaction()
+    const [count]=await conn.execute<(RowDataPacket&{total:number})[]>('SELECT COUNT(*) AS total FROM users FOR UPDATE')
+    if(Number(count[0]?.total??0)>0){await conn.rollback();res.status(409).json({error:'تم إعداد النظام مسبقًا. سجّل الدخول بحساب المدير.'});return}
+    const hash=await hashPassword(parsed.data.password)
+    const [result]=await conn.execute<ResultSetHeader>('INSERT INTO users (full_name,email,password_hash,role,is_active) VALUES (?,?,?,\'school_admin\',TRUE)',[parsed.data.fullName,parsed.data.email,hash])
+    await conn.execute("INSERT INTO school_settings (setting_key,setting_value) VALUES ('school_name',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[parsed.data.schoolName])
+    await conn.commit()
+    await createSession(res,result.insertId)
+    await audit(result.insertId,'setup.create_admin','users',result.insertId)
+    res.status(201).json({data:{id:result.insertId,name:parsed.data.fullName,email:parsed.data.email,role:'school_admin',school:parsed.data.schoolName}})
+  }catch(e){await conn.rollback().catch(()=>{});next(e)}finally{conn.release()}
+})
+
+const attempts=new Map<string,{count:number;resetAt:number}>()
+export function loginRateLimited(key:string,now=Date.now()):boolean{
+  const a=attempts.get(key);return !!a&&a.resetAt>now&&a.count>=10
+}
+function recordFailure(key:string){const now=Date.now();const a=attempts.get(key);if(!a||a.resetAt<=now)attempts.set(key,{count:1,resetAt:now+15*60*1000});else a.count++}
+
+authRouter.post('/login',async(req,res,next)=>{
+  const parsed=loginSchema.safeParse(req.body)
+  if(!parsed.success){res.status(400).json({error:'أدخل بريدًا إلكترونيًا وكلمة مرور صحيحين.'});return}
+  const key=`${req.ip}:${parsed.data.email}`
+  if(loginRateLimited(key)){res.status(429).json({error:'محاولات دخول كثيرة. انتظر 15 دقيقة ثم حاول مجددًا.'});return}
+  try{
+    const [rows]=await getDatabase().execute<UserRow[]>('SELECT * FROM users WHERE email=? LIMIT 1',[parsed.data.email])
+    const user=rows[0]
+    const ok=user?await verifyPassword(parsed.data.password,user.password_hash):false
+    if(!user||!ok||!user.is_active){recordFailure(key);res.status(401).json({error:'البريد الإلكتروني أو كلمة المرور غير صحيحة، أو الحساب غير مفعّل.'});return}
+    attempts.delete(key)
+    await createSession(res,user.id)
+    await audit(user.id,'auth.login','users',user.id)
+    res.json({data:await pub(user)})
+  }catch(e){next(e)}
+})
+
+authRouter.post('/logout',requireAuth,async(req,res,next)=>{
+  try{
+    const token=parseCookies(req.headers.cookie)[SESSION_COOKIE]
+    if(token)await getDatabase().execute('DELETE FROM sessions WHERE token_hash=?',[hashToken(token)])
+    clearSessionCookie(res)
+    await audit(req.user!.id,'auth.logout','users',req.user!.id)
+    res.json({data:{ok:true}})
+  }catch(e){next(e)}
+})
+authRouter.get('/me',requireAuth,(req,res)=>{res.json({data:req.user})})

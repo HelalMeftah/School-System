@@ -1,40 +1,28 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../lib/demo-credentials'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LoginScreen } from './login-screen'
 import { useAuthStore } from '../../stores/auth-store'
-
-afterEach(() => {
-  useAuthStore.getState().signOut()
-  cleanup()
-})
-
-describe('LoginScreen', () => {
-  it('shows the selected role account and signs in with valid demo credentials', () => {
-    render(<LoginScreen />)
-
-    fireEvent.click(screen.getByRole('button', { name: /طالب/ }))
-
-    expect(screen.getByLabelText('البريد الإلكتروني')).toHaveValue(DEMO_ACCOUNTS.student.email)
-    expect(screen.getByLabelText('كلمة المرور')).toHaveValue(DEMO_PASSWORD)
-
-    fireEvent.click(screen.getByRole('button', { name: /الدخول إلى النظام/ }))
-
-    expect(useAuthStore.getState().user).toMatchObject({
-      email: DEMO_ACCOUNTS.student.email,
-      role: 'student',
-    })
+afterEach(()=>{useAuthStore.getState().setUser(null);cleanup();vi.unstubAllGlobals()})
+function mockFetch(needsSetup:boolean){
+  vi.stubGlobal('fetch',vi.fn().mockImplementation(async(url:string)=>{
+    if(String(url).includes('setup-status'))return new Response(JSON.stringify({needsSetup}),{status:200})
+    return new Response(JSON.stringify({data:{id:1,name:'مدير',email:'admin@school.edu',role:'school_admin',school:'مدرسة'}}),{status:200})
+  }))
+}
+describe('LoginScreen',()=>{
+  it('shows first-admin setup when no users exist',async()=>{
+    mockFetch(true);render(<LoginScreen/>)
+    expect(await screen.findByText('إنشاء حساب المدير')).toBeInTheDocument()
+    expect(screen.getByLabelText('اسم المؤسسة / المدرسة')).toBeInTheDocument()
+    expect(screen.getByLabelText('البريد الإلكتروني')).toHaveValue('')
   })
-
-  it('shows a validation message when the password is incorrect', () => {
-    render(<LoginScreen />)
-
-    fireEvent.change(screen.getByLabelText('كلمة المرور'), {
-      target: { value: 'wrong-password' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: /الدخول إلى النظام/ }))
-
-    expect(screen.getByRole('alert')).toHaveTextContent('كلمة المرور غير صحيحة')
-    expect(useAuthStore.getState().user).toBeNull()
+  it('logs in with real credentials and no role picker',async()=>{
+    mockFetch(false);render(<LoginScreen/>)
+    expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
+    expect(screen.queryByText('نوع الحساب')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'),{target:{value:'admin@school.edu'}})
+    fireEvent.change(screen.getByLabelText('كلمة المرور'),{target:{value:'a-strong-password'}})
+    fireEvent.click(screen.getByRole('button',{name:/الدخول إلى النظام/}))
+    await waitFor(()=>expect(useAuthStore.getState().user?.role).toBe('school_admin'))
   })
 })
