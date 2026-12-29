@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canAccessSection, roleLabels, type UserRole } from './auth-store'
+import { canAccessSection, isSessionExpired, roleLabels, SESSION_TTL_MS, type UserRole } from './auth-store'
 
 describe('role-based section access', () => {
   it('allows administrators to access every core section', () => {
@@ -42,5 +42,13 @@ describe('role-based section access', () => {
     for (const role of roles) {
       expect(roleLabels[role].length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('session expiry', () => {
+  it('expires missing or past sessions and keeps future sessions', () => {
+    expect(isSessionExpired(null, 1000)).toBe(true)
+    expect(isSessionExpired(999, 1000)).toBe(true)
+    expect(isSessionExpired(1000 + SESSION_TTL_MS, 1000)).toBe(false)
   })
 })
