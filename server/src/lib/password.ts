@@ -10,9 +10,12 @@ export async function verifyPassword(password:string,stored:string):Promise<bool
   try{
     const [scheme,n,rr,pp,saltB64,keyB64]=stored.split('$')
     if(scheme!=='scrypt'||!n||!rr||!pp||!saltB64||!keyB64)return false
+    const salt=Buffer.from(saltB64,'base64url')
     const expected=Buffer.from(keyB64,'base64url')
-    if(expected.length===0)return false
-    const actual=await scryptAsync(password,Buffer.from(saltB64,'base64url'),expected.length,{N:Number(n),r:Number(rr),p:Number(pp)})
+    // Accept only the parameters emitted by hashPassword; never trust cost
+    // factors read from a stored hash to request unbounded CPU or memory.
+    if(Number(n)!==N||Number(rr)!==r||Number(pp)!==p||salt.length!==16||expected.length!==KEYLEN)return false
+    const actual=await scryptAsync(password,salt,KEYLEN,{N,r,p})
     return actual.length===expected.length && timingSafeEqual(actual,expected)
   }catch{return false}
 }
