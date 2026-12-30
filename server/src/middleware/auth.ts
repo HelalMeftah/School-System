@@ -11,7 +11,13 @@ export const SESSION_TTL_MS=8*60*60*1000
 export const hashToken=(token:string)=>createHash('sha256').update(token).digest('hex')
 export function parseCookies(header:string|undefined):Record<string,string>{
   const out:Record<string,string>={}
-  for(const part of (header??'').split(';')){const i=part.indexOf('=');if(i>0)out[part.slice(0,i).trim()]=decodeURIComponent(part.slice(i+1).trim())}
+  for(const part of (header??'').split(';')){
+    const i=part.indexOf('=')
+    if(i<=0)continue
+    const name=part.slice(0,i).trim()
+    const value=part.slice(i+1).trim()
+    try{out[name]=decodeURIComponent(value)}catch{out[name]=value}
+  }
   return out
 }
 export async function createSession(res:Response,userId:number){
