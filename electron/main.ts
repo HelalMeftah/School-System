@@ -71,9 +71,16 @@ async function requireAdminSession(): Promise<boolean> {
   }
 }
 
+function isTrustedUrl(candidate: string): boolean {
+  try {
+    return serverUrl !== '' && new URL(candidate).origin === new URL(serverUrl).origin
+  } catch {
+    return false
+  }
+}
+
 function trustedSender(event: IpcMainInvokeEvent): boolean {
-  const url = event.senderFrame?.url ?? ''
-  return serverUrl !== '' && url.startsWith(serverUrl)
+  return isTrustedUrl(event.senderFrame?.url ?? '')
 }
 
 async function guardAdmin(event: IpcMainInvokeEvent): Promise<string | null> {
@@ -203,10 +210,10 @@ function createWindow(): void {
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   // Block navigation away from the local app and external window opening.
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith(serverUrl)) event.preventDefault()
+    if (!isTrustedUrl(url)) event.preventDefault()
   })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url) && !url.startsWith(serverUrl)) void shell.openExternal(url)
+    if (/^https?:\/\//.test(url) && !isTrustedUrl(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   mainWindow.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
