@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/auth/protected-route'
 import { canAccessSection, isAdminRole, roleLabels, useAuthStore, type UserRole } from './stores/auth-store'
 import { api, type AttendanceRecord, type ClassRecord, type DashboardSummary, type GradeRecord, type InvoiceRecord, type ReportsSummary, type SchoolSettings, type StudentRecord, type SubjectRecord, type TeacherRecord, type UserRecord } from './services/api'
 import { toCsv } from './lib/csv'
+import { localDateInputValue as today } from './lib/date'
 import { LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, ClipboardList, Search, Bell, Plus, ArrowUpLeft, TrendingUp, CalendarDays, Download, Menu, X, CheckCircle2, BookMarked, Building2, ChevronLeft, Sparkles, ShieldCheck, Wallet, BarChart3, Settings, Printer, DatabaseBackup, RotateCcw } from 'lucide-react'
 
 type Section='dashboard'|'students'|'teachers'|'classes'|'attendance'|'grades'|'finance'|'reports'|'users'|'settings'
@@ -15,7 +16,6 @@ const pageTitles:Record<Section,string>={dashboard:'لوحة التحكم',stude
 const fullName=(r:{firstName:string;lastName:string})=>`${r.firstName} ${r.lastName}`.trim()
 const initials=(name:string)=>name.split(/\s+/).slice(0,2).map(p=>p[0]??'').join('')
 const statusAr:Record<string,string>={active:'نشط',suspended:'معلّق',graduated:'متخرج',on_leave:'إجازة',inactive:'غير نشط',present:'حاضر',absent:'غائب',late:'متأخر',excused:'بعذر',unpaid:'غير مدفوعة',partial:'مدفوعة جزئيًا',paid:'مدفوعة',overdue:'متأخرة'}
-const today=()=>new Date().toISOString().slice(0,10)
 
 function AuthenticatedApp(){
   const user=useAuthStore(s=>s.user)!;const setUser=useAuthStore(s=>s.setUser)
