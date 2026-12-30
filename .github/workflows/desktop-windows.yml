@@ -21,6 +21,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+
+      - name: Install server dependencies
+        run: npm ci --prefix server
       - name: Desktop tests (SQLite, backup/restore, server)
         run: npm run test:desktop
       - name: Install NSIS
