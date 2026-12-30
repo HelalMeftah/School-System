@@ -12,13 +12,11 @@ import { resourcesRouter } from './routes/resources.js'
 export function createApp(): Express {
   const app = express()
   const allowedOrigins = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean)
-  // Desktop mode serves the UI from this same loopback origin; allow it dynamically.
-  const isLoopback = (origin: string) => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)
   app.disable('x-powered-by')
   app.use(helmet({ contentSecurityPolicy: false }))
   app.use(cors({
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes(origin) || (process.env.DB_DRIVER === 'sqlite' && isLoopback(origin))) cb(null, true)
+      if (!origin || allowedOrigins.includes(origin)) cb(null, true)
       else cb(new Error('CORS'))
     },
     credentials: true,
