@@ -8,4 +8,8 @@ describe('scrypt password hashing',()=>{
     await expect(verifyPassword('wrong password',a)).resolves.toBe(false)
     await expect(verifyPassword('correct horse battery','garbage')).resolves.toBe(false)
   })
+  it('rejects hashes with unsafe or malformed scrypt parameters before deriving a key',async()=>{
+    await expect(verifyPassword('password','scrypt$999999999$8$1$YWJj$YWJj')).resolves.toBe(false)
+    await expect(verifyPassword('password','scrypt$16384$8$1$YWJj$YWJj')).resolves.toBe(false)
+  })
 })
