@@ -4,7 +4,7 @@ export class ApiError extends Error{status:number;constructor(message:string,sta
 async function request<T>(path:string,init?:RequestInit):Promise<T>{
   let response:Response
   try{response=await fetch(`${API_BASE}${path}`,{...init,credentials:'include',headers:{Accept:'application/json',...(init?.body?{'Content-Type':'application/json'}:{}),...init?.headers}})}
-  catch{throw new ApiError('تعذر الاتصال بالخادم المحلي. تحقق من تشغيل مدار وMySQL ثم حدّث الصفحة.',0)}
+  catch{throw new ApiError('تعذر الاتصال بخادم مدار المحلي. أعد تشغيل التطبيق ثم حاول مجددًا.',0)}
   const payload:unknown=await response.json().catch(()=>null)
   if(!response.ok){const msg=typeof payload==='object'&&payload!==null&&'error' in payload&&typeof payload.error==='string'?payload.error:'حدث خطأ أثناء تنفيذ الطلب.';throw new ApiError(msg,response.status)}
   return payload as T
@@ -18,6 +18,9 @@ export interface UserRecord{id:number;name:string;email:string;role:UserRole;isA
 export interface AttendanceRecord{id:number;studentId:number;studentName:string;attendanceDate:string;status:string;notes:string|null}
 export interface GradeRecord{id:number;studentId:number;studentName:string;subjectId:number;subjectName:string;assessmentName:string;score:number;maxScore:number;assessmentDate:string}
 export interface DashboardSummary{students:number;teachers:number;classes:number;users:number;grades:number;attendanceToday:{present:number;absent:number;late:number}}
+export interface InvoiceRecord{id:number;studentId:number;studentName:string;invoiceNumber:string;amount:number;dueDate:string;status:'unpaid'|'partial'|'paid'|'overdue'}
+export interface SchoolSettings{schoolName:string;schoolPhone:string;schoolEmail:string;academicYear:string}
+export interface ReportsSummary{students:number;teachers:number;classes:number;subjects:number;gradesCount:number;averageGradePercent:number;attendance:{present:number;absent:number;late:number;excused:number};finance:{total:number;paid:number;outstanding:number};byClass:{className:string;gradeLevel:string;studentCount:number}[]}
 export const api={
   setupStatus:()=>request<{needsSetup:boolean}>('/auth/setup-status'),
   setup:(body:{schoolName:string;fullName:string;email:string;password:string})=>data(request<{data:AuthUser}>('/auth/setup',{method:'POST',body:JSON.stringify(body)})),
@@ -41,4 +44,12 @@ export const api={
   users:()=>data(request<{data:UserRecord[]}>('/users')),
   createUser:(body:{fullName:string;email:string;password:string;role:UserRole})=>data(request<{data:UserRecord}>('/users',{method:'POST',body:JSON.stringify(body)})),
   setUserActive:(id:number,isActive:boolean)=>data(request<{data:{id:number;isActive:number}}>(`/users/${id}/active`,{method:'PATCH',body:JSON.stringify({isActive})})),
+  changePassword:(currentPassword:string,newPassword:string)=>data(request<{data:{ok:boolean}}>('/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})})),
+  invoices:()=>data(request<{data:InvoiceRecord[]}>('/invoices')),
+  createInvoice:(body:Record<string,unknown>)=>data(request<{data:InvoiceRecord}>('/invoices',{method:'POST',body:JSON.stringify(body)})),
+  setInvoiceStatus:(id:number,status:InvoiceRecord['status'])=>data(request<{data:{id:number;status:string}}>(`/invoices/${id}/status`,{method:'PATCH',body:JSON.stringify({status})})),
+  deleteInvoice:(id:number)=>data(request<{data:{ok:boolean}}>(`/invoices/${id}`,{method:'DELETE'})),
+  reportsSummary:()=>data(request<{data:ReportsSummary}>('/reports/summary')),
+  settings:()=>data(request<{data:SchoolSettings}>('/settings')),
+  updateSettings:(body:Partial<SchoolSettings>)=>data(request<{data:{ok:boolean}}>('/settings',{method:'PUT',body:JSON.stringify(body)})),
 }

@@ -1,7 +1,6 @@
 import { Router } from 'express'
-import type { ResultSetHeader, RowDataPacket } from 'mysql2'
 import { z } from 'zod'
-import { getDatabase } from '../config/database.js'
+import { getDatabase, type DbResult } from '../config/database.js'
 import { audit } from '../lib/audit.js'
 import { hashPassword, verifyPassword } from '../lib/password.js'
 import { clearSessionCookie, createSession, hashToken, parseCookies, requireAuth, SESSION_COOKIE } from '../middleware/auth.js'
@@ -10,9 +9,9 @@ export const authRouter=Router()
 const passwordSchema=z.string().min(10,'كلمة المرور 10 أحرف على الأقل').max(128)
 const setupSchema=z.object({schoolName:z.string().trim().min(2).max(160),fullName:z.string().trim().min(2).max(160),email:z.email().transform(v=>v.trim().toLowerCase()),password:passwordSchema})
 const loginSchema=z.object({email:z.email().transform(v=>v.trim().toLowerCase()),password:z.string().min(1).max(128)})
-interface UserRow extends RowDataPacket{id:number;full_name:string;email:string;password_hash:string;role:string;is_active:number}
-async function userCount(){const [r]=await getDatabase().execute<(RowDataPacket&{total:number})[]>('SELECT COUNT(*) AS total FROM users');return Number(r[0]?.total??0)}
-async function schoolName(){const [r]=await getDatabase().execute<(RowDataPacket&{setting_value:string})[]>("SELECT setting_value FROM school_settings WHERE setting_key='school_name' LIMIT 1");return r[0]?.setting_value??'المؤسسة التعليمية'}
+interface UserRow{id:number;full_name:string;email:string;password_hash:string;role:string;is_active:number}
+async function userCount(){const [r]=await getDatabase().execute<{total:number}[]>('SELECT COUNT(*) AS total FROM users');return Number(r[0]?.total??0)}
+async function schoolName(){const [r]=await getDatabase().execute<{setting_value:string}[]>("SELECT setting_value FROM school_settings WHERE setting_key='school_name' LIMIT 1");return r[0]?.setting_value??'المؤسسة التعليمية'}
 const pub=async(u:UserRow)=>({id:u.id,name:u.full_name,email:u.email,role:u.role,school:await schoolName()})
 
 authRouter.get('/setup-status',async(_req,res,next)=>{try{res.json({needsSetup:(await userCount())===0})}catch(e){next(e)}})
@@ -23,10 +22,10 @@ authRouter.post('/setup',async(req,res,next)=>{
   const conn=await getDatabase().getConnection()
   try{
     await conn.beginTransaction()
-    const [count]=await conn.execute<(RowDataPacket&{total:number})[]>('SELECT COUNT(*) AS total FROM users FOR UPDATE')
+    const [count]=await conn.execute<{total:number}[]>('SELECT COUNT(*) AS total FROM users FOR UPDATE')
     if(Number(count[0]?.total??0)>0){await conn.rollback();res.status(409).json({error:'تم إعداد النظام مسبقًا. سجّل الدخول بحساب المدير.'});return}
     const hash=await hashPassword(parsed.data.password)
-    const [result]=await conn.execute<ResultSetHeader>('INSERT INTO users (full_name,email,password_hash,role,is_active) VALUES (?,?,?,\'school_admin\',TRUE)',[parsed.data.fullName,parsed.data.email,hash])
+    const [result]=await conn.execute<DbResult>('INSERT INTO users (full_name,email,password_hash,role,is_active) VALUES (?,?,?,\'school_admin\',TRUE)',[parsed.data.fullName,parsed.data.email,hash])
     await conn.execute("INSERT INTO school_settings (setting_key,setting_value) VALUES ('school_name',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[parsed.data.schoolName])
     await conn.commit()
     await createSession(res,result.insertId)
@@ -68,3 +67,16 @@ authRouter.post('/logout',requireAuth,async(req,res,next)=>{
   }catch(e){next(e)}
 })
 authRouter.get('/me',requireAuth,(req,res)=>{res.json({data:req.user})})
+
+authRouter.post('/change-password',requireAuth,async(req,res,next)=>{
+  const p=z.object({currentPassword:z.string().min(1).max(128),newPassword:passwordSchema}).safeParse(req.body)
+  if(!p.success){res.status(400).json({error:'كلمة المرور الجديدة 10 أحرف على الأقل.'});return}
+  try{
+    const [rows]=await getDatabase().execute<UserRow[]>('SELECT * FROM users WHERE id=? LIMIT 1',[req.user!.id])
+    const user=rows[0]
+    if(!user||!(await verifyPassword(p.data.currentPassword,user.password_hash))){res.status(401).json({error:'كلمة المرور الحالية غير صحيحة.'});return}
+    await getDatabase().execute('UPDATE users SET password_hash=? WHERE id=?',[await hashPassword(p.data.newPassword),req.user!.id])
+    await audit(req.user!.id,'auth.change_password','users',req.user!.id)
+    res.json({data:{ok:true}})
+  }catch(e){next(e)}
+})

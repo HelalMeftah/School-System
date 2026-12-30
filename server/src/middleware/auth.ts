@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { NextFunction, Request, Response } from 'express'
-import type { RowDataPacket } from 'mysql2'
 import { getDatabase } from '../config/database.js'
 import { isAdmin, type UserRole } from '../lib/permissions.js'
 export interface AuthUser{id:number;name:string;email:string;role:UserRole;school:string}
@@ -24,7 +23,7 @@ export async function createSession(res:Response,userId:number){
   return token
 }
 export function clearSessionCookie(res:Response){res.clearCookie(SESSION_COOKIE,{httpOnly:true,sameSite:'lax',secure:process.env.COOKIE_SECURE==='true',path:'/'})}
-interface SessionRow extends RowDataPacket{id:number;full_name:string;email:string;role:UserRole;is_active:number;school_name:string|null}
+interface SessionRow{id:number;full_name:string;email:string;role:UserRole;is_active:number;school_name:string|null}
 export async function requireAuth(req:Request,res:Response,next:NextFunction){
   try{
     const token=parseCookies(req.headers.cookie)[SESSION_COOKIE]

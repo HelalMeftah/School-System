@@ -10,6 +10,6 @@ describe('api client',()=>{
   })
   it('reports server unavailable in Arabic, no fake fallback',async()=>{
     vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new TypeError('down')))
-    await expect(api.students()).rejects.toThrow('تعذر الاتصال بالخادم المحلي')
+    await expect(api.students()).rejects.toThrow('تعذر الاتصال بخادم مدار المحلي')
   })
 })

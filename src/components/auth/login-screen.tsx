@@ -25,7 +25,7 @@ export function LoginScreen(){
   const isSetup=mode==='setup'
   return <main className="login-page" dir="rtl">
     <section className="login-showcase"><div className="login-brand"><span className="login-brand-mark"><GraduationCap size={25}/></span><span><strong>مَدار</strong><small>نظام الإدارة المدرسية</small></span></div>
-      <div className="login-message"><span className="login-kicker">نظام محلي للمؤسسة</span><h1>كل تفاصيل مدرستك،<br/><em>في مكان واحد.</em></h1><p>بيانات المؤسسة محفوظة في قاعدة MySQL على السيرفر المحلي، والدخول بحساب حقيقي وصلاحيات يفرضها الخادم.</p>
+      <div className="login-message"><span className="login-kicker">نظام محلي للمؤسسة</span><h1>كل تفاصيل مدرستك،<br/><em>في مكان واحد.</em></h1><p>بيانات المؤسسة محفوظة محليًا على هذا الجهاز، والدخول بحساب حقيقي وصلاحيات يفرضها النظام.</p>
       <div className="login-benefits"><span><ShieldCheck size={17}/> صلاحيات منظمة لكل مستخدم</span><span><LockKeyhole size={17}/> كلمات مرور مجزأة وجلسات آمنة</span></div></div>
       <div className="login-showcase-footer">مَدار · نحو تجربة تعليمية أفضل</div></section>
     <section className="login-form-side"><form className="login-card" onSubmit={submit}>
