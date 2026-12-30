@@ -21,6 +21,9 @@ export function listBackups(backupDir: string): { name: string; path: string; si
   if (!existsSync(backupDir)) return []
   return readdirSync(backupDir)
     .filter((name) => /^madar-backup-.*\.db$/.test(name))
+    .filter((name) => {
+      try { return lstatSync(path.join(backupDir, name)).isFile() } catch { return false }
+    })
     .map((name) => {
       const full = path.join(backupDir, name)
       const stat = statSync(full)
@@ -48,8 +51,20 @@ export function latestBackupAgeMs(backupDir: string, now = Date.now()): number |
 /** Validate that a file is a healthy Madar SQLite database before restoring it. */
 export function validateBackupFile(filePath: string): { ok: true } | { ok: false; error: string } {
   if (!existsSync(filePath)) return { ok: false, error: 'الملف غير موجود.' }
-  const header = readFileSync(filePath).subarray(0, 16).toString('utf8')
-  if (!header.startsWith('SQLite format 3')) return { ok: false, error: 'هذا الملف ليس قاعدة بيانات SQLite صالحة.' }
+  let fd: number | undefined
+  try {
+    if (!lstatSync(filePath).isFile()) return { ok: false, error: 'مسار النسخة الاحتياطية لا يشير إلى ملف عادي.' }
+    const headerBuffer = Buffer.alloc(16)
+    fd = openSync(filePath, 'r')
+    const bytesRead = readSync(fd, headerBuffer, 0, 16, 0)
+    if (bytesRead !== 16 || headerBuffer.toString('utf8') !== 'SQLite format 3\u0000') {
+      return { ok: false, error: 'هذا الملف ليس قاعدة بيانات SQLite صالحة.' }
+    }
+  } catch {
+    return { ok: false, error: 'تعذر قراءة ملف النسخة الاحتياطية.' }
+  } finally {
+    if (fd !== undefined) closeSync(fd)
+  }
   let db: DatabaseSync | undefined
   try {
     db = new DatabaseSync(filePath, { readOnly: true })
