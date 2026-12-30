@@ -35,10 +35,32 @@ authRouter.post('/setup',async(req,res,next)=>{
 })
 
 const attempts=new Map<string,{count:number;resetAt:number}>()
+const MAX_LOGIN_ATTEMPT_KEYS=10_000
+const LOGIN_ATTEMPT_WINDOW_MS=15*60*1000
 export function loginRateLimited(key:string,now=Date.now()):boolean{
-  const a=attempts.get(key);return !!a&&a.resetAt>now&&a.count>=10
+  const a=attempts.get(key)
+  if(!a)return false
+  if(a.resetAt<=now){attempts.delete(key);return false}
+  return a.count>=10
 }
-function recordFailure(key:string){const now=Date.now();const a=attempts.get(key);if(!a||a.resetAt<=now)attempts.set(key,{count:1,resetAt:now+15*60*1000});else a.count++}
+function recordFailure(key:string){
+  const now=Date.now()
+  const a=attempts.get(key)
+  if(!a||a.resetAt<=now){
+    if(attempts.size>=MAX_LOGIN_ATTEMPT_KEYS){
+      for(const [storedKey,entry] of attempts){
+        if(entry.resetAt<=now)attempts.delete(storedKey)
+      }
+      if(attempts.size>=MAX_LOGIN_ATTEMPT_KEYS){
+        const oldestKey=attempts.keys().next().value
+        if(oldestKey!==undefined)attempts.delete(oldestKey)
+      }
+    }
+    attempts.set(key,{count:1,resetAt:now+LOGIN_ATTEMPT_WINDOW_MS})
+  }else{
+    a.count++
+  }
+}
 
 authRouter.post('/login',async(req,res,next)=>{
   const parsed=loginSchema.safeParse(req.body)
