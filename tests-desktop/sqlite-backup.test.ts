@@ -1,5 +1,5 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'\nimport { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createBackup, listBackups, restoreBackupFile, rotateBackups, validateBackupFile } from '../electron/backup'
@@ -85,6 +85,19 @@ describe('SqliteDatabase + backup/restore', () => {
     writeFileSync(bad, 'not a database')
     expect(validateBackupFile(bad).ok).toBe(false)
     expect(() => restoreBackupFile(bad, dbPath)).toThrow()
+  })
+
+  it('rejects directories and ignores symbolic links in the backup list', () => {
+    const backupDir = path.join(dir, 'backups')
+    const outside = path.join(dir, 'outside.db')
+    const directory = path.join(backupDir, 'madar-backup-directory.db')
+    const link = path.join(backupDir, 'madar-backup-linked.db')
+    writeFileSync(outside, 'not a database')
+    mkdirSync(backupDir, { recursive: true })
+    mkdirSync(directory)
+    symlinkSync(outside, link)
+    expect(validateBackupFile(directory).ok).toBe(false)
+    expect(listBackups(backupDir)).toEqual([])
   })
 
   it('rotates old backups keeping the newest', async () => {
