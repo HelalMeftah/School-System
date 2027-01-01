@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { ProtectedRoute } from './protected-route'
 import { useAuthStore } from '../../stores/auth-store'
 
@@ -9,7 +9,13 @@ afterEach(() => {
   cleanup()
 })
 
-function renderProtectedRoute(requiredSection?: string) {
+
+function LoginLocation() {
+  const location = useLocation()
+  const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
+  return <p>{`${from?.pathname ?? ''}${from?.search ?? ''}${from?.hash ?? ''}`}</p>
+}
+\nfunction renderProtectedRoute(requiredSection?: string) {
   return render(
     <MemoryRouter initialEntries={['/private']}>
       <Routes>
@@ -33,6 +39,19 @@ describe('ProtectedRoute', () => {
     renderProtectedRoute()
     expect(screen.getByText('Login page')).toBeTruthy()
     expect(screen.queryByText('Protected content')).toBeNull()
+  })
+
+
+  it('preserves the requested path, query, and hash when redirecting to login', () => {
+    render(
+      <MemoryRouter initialEntries={['/private?tab=grades#results']}>
+        <Routes>
+          <Route path="/login" element={<LoginLocation />} />
+          <Route path="/private" element={<ProtectedRoute><p>Private page</p></ProtectedRoute>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('/private?tab=grades#results')).toBeTruthy()
   })
 
   it('renders protected content for a signed-in user', () => {
