@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type Express } from 'express'
 import helmet from 'helmet'
+import { classifyHttpError } from './lib/http-errors.js'
 import { authRouter } from './routes/auth.js'
 import { healthRouter } from './routes/health.js'
 import { resourcesRouter } from './routes/resources.js'
@@ -35,12 +36,8 @@ export function createApp(): Express {
   }
   const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     void next
-    const code = (error as { code?: string })?.code
-    if (code === 'ER_DUP_ENTRY') { res.status(409).json({ error: 'يوجد سجل بنفس القيمة الفريدة (مثل البريد أو الرقم).' }); return }
-    if (code === 'ER_NO_REFERENCED_ROW_2' || code === 'ER_ROW_IS_REFERENCED_2') { res.status(409).json({ error: 'العملية مرتبطة بسجلات أخرى ولا يمكن إتمامها الآن.' }); return }
-    if (code && (code.startsWith('ER_') || ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'PROTOCOL_CONNECTION_LOST'].includes(code))) {
-      res.status(503).json({ error: 'تعذر الاتصال بقاعدة البيانات. تحقق من إعدادات قاعدة البيانات ثم أعد المحاولة.' }); return
-    }
+    const classified = classifyHttpError(error)
+    if (classified) { res.status(classified.status).json({ error: classified.error }); return }
     console.error(error)
     res.status(500).json({ error: 'حدث خطأ داخلي في الخادم.' })
   }
