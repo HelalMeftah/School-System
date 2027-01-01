@@ -8,6 +8,12 @@ describe('api client',()=>{
     await expect(api.me()).resolves.toMatchObject({role:'school_admin'})
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({credentials:'include'})
   })
+  it('normalizes login email like the server does',async()=>{
+    const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({data:{id:1}}),{status:200}))
+    vi.stubGlobal('fetch',fetchMock)
+    await api.login('  Admin@Madar.EDU ','secret')
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({email:'admin@madar.edu',password:'secret'})
+  })
   it('reports server unavailable in Arabic, no fake fallback',async()=>{
     vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new TypeError('down')))
     await expect(api.students()).rejects.toThrow('تعذر الاتصال بخادم مدار المحلي')

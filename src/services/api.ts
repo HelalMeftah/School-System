@@ -30,7 +30,7 @@ export interface ReportsSummary{students:number;teachers:number;classes:number;s
 export const api={
   setupStatus:()=>request<{needsSetup:boolean}>('/auth/setup-status'),
   setup:(body:{schoolName:string;fullName:string;email:string;password:string})=>data(request<{data:AuthUser}>('/auth/setup',{method:'POST',body:JSON.stringify(body)})),
-  login:(email:string,password:string)=>data(request<{data:AuthUser}>('/auth/login',{method:'POST',body:JSON.stringify({email,password})})),
+  login:(email:string,password:string)=>data(request<{data:AuthUser}>('/auth/login',{method:'POST',body:JSON.stringify({email:email.trim().toLowerCase(),password})})),
   logout:()=>data(request<{data:{ok:boolean}}>('/auth/logout',{method:'POST'})),
   me:()=>data(request<{data:AuthUser}>('/auth/me')),
   summary:()=>data(request<{data:DashboardSummary}>('/dashboard/summary')),
