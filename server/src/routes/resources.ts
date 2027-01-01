@@ -2,6 +2,7 @@ import { Router, type Response } from 'express'
 import { z } from 'zod'
 import { getDatabase, type DbResult } from '../config/database.js'
 import { audit } from '../lib/audit.js'
+import { isCalendarDate } from '../lib/calendar-date.js'
 import { hashPassword } from '../lib/password.js'
 import { ROLES } from '../lib/permissions.js'
 import { requireAdmin, requireAuth, requireRoles } from '../middleware/auth.js'
@@ -12,7 +13,7 @@ const db=()=>getDatabase()
 const idParam=(v:string|string[]|undefined)=>{if(typeof v!=='string')return null;const n=Number(v);return Number.isInteger(n)&&n>0?n:null}
 const bad=(res:Response,msg='تحقق من البيانات المدخلة.')=>res.status(400).json({error:msg})
 const notFound=(res:Response)=>res.status(404).json({error:'السجل غير موجود.'})
-const dateStr=z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const dateStr=z.string().refine(isCalendarDate,{message:'date'})
 
 // Dashboard
 resourcesRouter.get('/dashboard/summary',async(req,res,next)=>{
