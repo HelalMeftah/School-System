@@ -1,10 +1,16 @@
 import type { AuthUser, UserRole } from '../stores/auth-store'
 const API_BASE=(import.meta.env.VITE_API_URL??'/api').replace(/\/$/,'')
 export class ApiError extends Error{status:number;constructor(message:string,status:number){super(message);this.status=status}}
+export const API_TIMEOUT_MS=15_000
 async function request<T>(path:string,init?:RequestInit):Promise<T>{
   let response:Response
-  try{response=await fetch(`${API_BASE}${path}`,{...init,credentials:'include',headers:{Accept:'application/json',...(init?.body?{'Content-Type':'application/json'}:{}),...init?.headers}})}
-  catch{throw new ApiError('تعذر الاتصال بخادم مدار المحلي. أعد تشغيل التطبيق ثم حاول مجددًا.',0)}
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),API_TIMEOUT_MS)
+  try{response=await fetch(`${API_BASE}${path}`,{...init,signal:controller.signal,credentials:'include',headers:{Accept:'application/json',...(init?.body?{'Content-Type':'application/json'}:{}),...init?.headers}})}
+  catch{
+    if(controller.signal.aborted)throw new ApiError('انتهت مهلة الاتصال بخادم مدار المحلي. أعد تشغيل التطبيق ثم حاول مجددًا.',0)
+    throw new ApiError('تعذر الاتصال بخادم مدار المحلي. أعد تشغيل التطبيق ثم حاول مجددًا.',0)
+  }finally{clearTimeout(timer)}
   const payload:unknown=await response.json().catch(()=>null)
   if(!response.ok){const msg=typeof payload==='object'&&payload!==null&&'error' in payload&&typeof payload.error==='string'?payload.error:'حدث خطأ أثناء تنفيذ الطلب.';throw new ApiError(msg,response.status)}
   return payload as T

@@ -21,4 +21,15 @@ describe('api client',()=>{
     await expect(api.setupStatus()).rejects.toBeInstanceOf(ApiError)
     await expect(api.setupStatus()).rejects.toMatchObject({status:0})
   })
+  it('times out a hung local server instead of waiting forever',async()=>{
+    vi.useFakeTimers()
+    try{
+      vi.stubGlobal('fetch',vi.fn((_url:string,init?:RequestInit)=>new Promise((_resolve,reject)=>{
+        init?.signal?.addEventListener('abort',()=>reject(new DOMException('aborted','AbortError')))
+      })))
+      const pending=expect(api.students()).rejects.toThrow('انتهت مهلة الاتصال بخادم مدار المحلي')
+      await vi.advanceTimersByTimeAsync(15_000)
+      await pending
+    }finally{vi.useRealTimers()}
+  })
 })
