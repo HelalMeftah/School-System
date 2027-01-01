@@ -1,6 +1,6 @@
 import type { AuthUser, UserRole } from '../stores/auth-store'
 const API_BASE=(import.meta.env.VITE_API_URL??'/api').replace(/\/$/,'')
-export class ApiError extends Error{status:number;constructor(message:string,status:number){super(message);this.status=status}}
+export class ApiError extends Error{status:number;constructor(message:string,status:number){super(message);this.name='ApiError';this.status=status}}
 export const API_TIMEOUT_MS=15_000
 async function request<T>(path:string,init?:RequestInit):Promise<T>{
   let response:Response
