@@ -232,7 +232,7 @@ function SettingsSection({settings,user,notify,reload}:{settings:SchoolSettings|
 }
 
 
-function LoginRoute(){const user=useAuthStore(s=>s.user);const location=useLocation();const from=(location.state as {from?:{pathname?:string}}|null)?.from?.pathname;return user?<Navigate to={from??'/'} replace/>:<LoginScreen/>}
+function LoginRoute(){const user=useAuthStore(s=>s.user);const location=useLocation();const from=(location.state as {from?:{pathname?:string;search?:string;hash?:string}}|null)?.from;const destination=from?`${from.pathname??'/'}${from.search??''}${from.hash??''}`:'/';return user?<Navigate to={destination} replace/>:<LoginScreen/>}
 function App(){
   const setUser=useAuthStore(s=>s.setUser);const checked=useAuthStore(s=>s.checked);const setChecked=useAuthStore(s=>s.setChecked)
   useEffect(()=>{api.me().then(setUser).catch(()=>setUser(null)).finally(()=>setChecked(true))},[setUser,setChecked])
