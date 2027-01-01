@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, Building2, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react'
 import { api } from '../../services/api'
 import { useAuthStore } from '../../stores/auth-store'
@@ -14,7 +14,8 @@ export function LoginScreen(){
   const [showPassword,setShowPassword]=useState(false)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
-  useEffect(()=>{let active=true;api.setupStatus().then(r=>{if(active)setMode(r.needsSetup?'setup':'login')}).catch(e=>{if(active){setMode('error');setError(e instanceof Error?e.message:'تعذر الاتصال بالخادم.')}});return()=>{active=false}},[])
+  const checkSetup=useCallback(async()=>{setMode('loading');setError('');try{const result=await api.setupStatus();setMode(result.needsSetup?'setup':'login')}catch(e){setMode('error');setError(e instanceof Error?e.message:'تعذر الاتصال بالخادم.')}},[])
+  useEffect(()=>{void checkSetup()},[checkSetup])
   const submit=async(event:FormEvent)=>{
     event.preventDefault();setError('')
     if(mode==='setup'&&password!==confirm){setError('كلمتا المرور غير متطابقتين.');return}
@@ -44,7 +45,7 @@ export function LoginScreen(){
       {isSetup&&<><label className="login-label" htmlFor="confirm-password">تأكيد كلمة المرور</label><div className="login-input-wrap"><LockKeyhole size={17}/><input id="confirm-password" type={showPassword?'text':'password'} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} minLength={10} required/></div><small className="login-disclaimer">10 أحرف على الأقل. احفظها في مكان آمن؛ لا توجد كلمة مرور افتراضية.</small></>}
       </>}
       {error&&<p className="login-error" role="alert" aria-live="polite">{error}</p>}
-      {mode==='error'&&<button className="login-submit" type="button" onClick={()=>window.location.reload()}>إعادة المحاولة</button>}
+      {mode==='error'&&<button className="login-submit" type="button" onClick={()=>void checkSetup()}>إعادة المحاولة</button>}
       {(mode==='login'||mode==='setup')&&<button className="login-submit" type="submit" disabled={busy}>{busy?'جارٍ التنفيذ…':isSetup?'إنشاء المدير والدخول':'الدخول إلى النظام'} <ArrowLeft size={17}/></button>}
     </form></section>
   </main>
