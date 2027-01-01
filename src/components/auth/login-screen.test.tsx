@@ -36,6 +36,19 @@ describe('LoginScreen',()=>{
     expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
+  it('shows the API error when credentials are rejected',async()=>{
+    vi.stubGlobal('fetch',vi.fn().mockImplementation(async(url:string)=>{
+      if(String(url).includes('setup-status'))return new Response(JSON.stringify({needsSetup:false}),{status:200})
+      return new Response(JSON.stringify({error:'بيانات الدخول غير صحيحة.'}),{status:401})
+    }))
+    render(<LoginScreen/>)
+    expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'),{target:{value:'wrong@madar.edu'}})
+    fireEvent.change(screen.getByLabelText('كلمة المرور'),{target:{value:'wrong-password'}})
+    fireEvent.click(screen.getByRole('button',{name:/الدخول إلى النظام/}))
+    expect(await screen.findByRole('alert')).toHaveTextContent('بيانات الدخول غير صحيحة.')
+    expect(useAuthStore.getState().user).toBeNull()
+  })
   it('logs in with real credentials and no role picker',async()=>{
     mockFetch(false);render(<LoginScreen/>)
     expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
