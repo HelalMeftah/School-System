@@ -49,6 +49,16 @@ describe('LoginScreen',()=>{
     expect(await screen.findByRole('alert')).toHaveTextContent('بيانات الدخول غير صحيحة.')
     expect(useAuthStore.getState().user).toBeNull()
   })
+  it('allows the user to reveal and hide the password',async()=>{
+    mockFetch(false);render(<LoginScreen/>)
+    expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
+    const password=screen.getByLabelText('كلمة المرور')
+    expect(password).toHaveAttribute('type','password')
+    fireEvent.click(screen.getByRole('button',{name:'إظهار كلمة المرور'}))
+    expect(password).toHaveAttribute('type','text')
+    fireEvent.click(screen.getByRole('button',{name:'إخفاء كلمة المرور'}))
+    expect(password).toHaveAttribute('type','password')
+  })
   it('logs in with real credentials and no role picker',async()=>{
     mockFetch(false);render(<LoginScreen/>)
     expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
