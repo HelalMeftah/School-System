@@ -106,4 +106,28 @@ describe('Madar server on SQLite (desktop mode)', () => {
     expect(students.json.data).toHaveLength(1)
     expect(students.json.data[0].studentNumber).toBe('S-100')
   })
+
+  it('changing the password revokes other sessions but keeps the current one', async () => {
+    // A second, independent login (another device).
+    const otherLogin = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@madar.local', password: 'strong-password-1' }),
+    })
+    expect(otherLogin.status).toBe(200)
+    const otherCookie = otherLogin.headers.get('set-cookie')!.split(';')[0]!
+    expect(otherCookie).not.toBe(cookie)
+
+    const changed = await call('POST', '/api/auth/change-password', {
+      currentPassword: 'strong-password-1',
+      newPassword: 'strong-password-2',
+    })
+    expect(changed.status).toBe(200)
+
+    const otherMe = await fetch(`${base}/api/auth/me`, { headers: { Cookie: otherCookie } })
+    expect(otherMe.status).toBe(401)
+    expect((await call('GET', '/api/auth/me')).status).toBe(200)
+    expect((await call('POST', '/api/auth/login', { email: 'admin@madar.local', password: 'strong-password-1' })).status).toBe(401)
+    expect((await call('POST', '/api/auth/login', { email: 'admin@madar.local', password: 'strong-password-2' })).status).toBe(200)
+  })
 })

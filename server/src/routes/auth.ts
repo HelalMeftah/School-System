@@ -99,6 +99,9 @@ authRouter.post('/change-password',requireAuth,async(req,res,next)=>{
     const user=rows[0]
     if(!user||!(await verifyPassword(p.data.currentPassword,user.password_hash))){res.status(401).json({error:'كلمة المرور الحالية غير صحيحة.'});return}
     await getDatabase().execute('UPDATE users SET password_hash=? WHERE id=?',[await hashPassword(p.data.newPassword),req.user!.id])
+    // A password change must end sessions on other devices; keep this one.
+    if(req.sessionToken)await getDatabase().execute('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',[req.user!.id,hashToken(req.sessionToken)])
+    else await getDatabase().execute('DELETE FROM sessions WHERE user_id=?',[req.user!.id])
     await audit(req.user!.id,'auth.change_password','users',req.user!.id)
     res.json({data:{ok:true}})
   }catch(e){next(e)}
