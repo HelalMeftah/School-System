@@ -16,6 +16,17 @@ describe('LoginScreen',()=>{
     expect(screen.getByLabelText('اسم المؤسسة / المدرسة')).toBeInTheDocument()
     expect(screen.getByLabelText('البريد الإلكتروني')).toHaveValue('')
   })
+  it('blocks first-admin setup when the password confirmation does not match',async()=>{
+    mockFetch(true);render(<LoginScreen/>)
+    expect(await screen.findByText('إنشاء حساب المدير')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('اسم المؤسسة / المدرسة'),{target:{value:'مدرسة مدار'}})
+    fireEvent.change(screen.getByLabelText('اسم المدير'),{target:{value:'مدير مدار'}})
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'),{target:{value:'admin@madar.edu'}})
+    fireEvent.change(screen.getByLabelText('كلمة المرور'),{target:{value:'strong-password-123'}})
+    fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور'),{target:{value:'different-password'}})
+    fireEvent.click(screen.getByRole('button',{name:/إنشاء المدير والدخول/}))
+    expect(await screen.findByRole('alert')).toHaveTextContent('كلمتا المرور غير متطابقتين')
+  })
   it('retries the setup check without reloading when the local API is temporarily unavailable',async()=>{
     const fetchMock=vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response(JSON.stringify({needsSetup:false}),{status:200}))
     vi.stubGlobal('fetch',fetchMock)
