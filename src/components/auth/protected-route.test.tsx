@@ -15,7 +15,7 @@ function LoginLocation() {
   const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
   return <p>{`${from?.pathname ?? ''}${from?.search ?? ''}${from?.hash ?? ''}`}</p>
 }
-\nfunction renderProtectedRoute(requiredSection?: string) {
+function renderProtectedRoute(requiredSection?: string) {
   return render(
     <MemoryRouter initialEntries={['/private']}>
       <Routes>
