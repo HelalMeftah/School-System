@@ -2,13 +2,14 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { getDatabase, type DbResult } from '../config/database.js'
 import { audit } from '../lib/audit.js'
+import { normalizedEmail } from '../lib/email.js'
 import { hashPassword, verifyPassword } from '../lib/password.js'
 import { clearSessionCookie, createSession, hashToken, parseCookies, requireAuth, SESSION_COOKIE } from '../middleware/auth.js'
 
 export const authRouter=Router()
 const passwordSchema=z.string().min(10,'كلمة المرور 10 أحرف على الأقل').max(128)
-const setupSchema=z.object({schoolName:z.string().trim().min(2).max(160),fullName:z.string().trim().min(2).max(160),email:z.email().transform(v=>v.trim().toLowerCase()),password:passwordSchema})
-const loginSchema=z.object({email:z.email().transform(v=>v.trim().toLowerCase()),password:z.string().min(1).max(128)})
+const setupSchema=z.object({schoolName:z.string().trim().min(2).max(160),fullName:z.string().trim().min(2).max(160),email:normalizedEmail,password:passwordSchema})
+const loginSchema=z.object({email:normalizedEmail,password:z.string().min(1).max(128)})
 interface UserRow{id:number;full_name:string;email:string;password_hash:string;role:string;is_active:number}
 async function userCount(){const [r]=await getDatabase().execute<{total:number}[]>('SELECT COUNT(*) AS total FROM users');return Number(r[0]?.total??0)}
 async function schoolName(){const [r]=await getDatabase().execute<{setting_value:string}[]>("SELECT setting_value FROM school_settings WHERE setting_key='school_name' LIMIT 1");return r[0]?.setting_value??'المؤسسة التعليمية'}

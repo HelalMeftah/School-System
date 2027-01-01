@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getDatabase, type DbResult } from '../config/database.js'
 import { audit } from '../lib/audit.js'
 import { isCalendarDate } from '../lib/calendar-date.js'
+import { normalizedEmail } from '../lib/email.js'
 import { hashPassword } from '../lib/password.js'
 import { ROLES } from '../lib/permissions.js'
 import { requireAdmin, requireAuth, requireRoles } from '../middleware/auth.js'
@@ -33,7 +34,7 @@ resourcesRouter.get('/dashboard/summary',async(req,res,next)=>{
 })
 
 // Users (admin)
-const userSchema=z.object({fullName:z.string().trim().min(2).max(160),email:z.email().transform(v=>v.trim().toLowerCase()),password:z.string().min(10).max(128),role:z.enum(ROLES)})
+const userSchema=z.object({fullName:z.string().trim().min(2).max(160),email:normalizedEmail,password:z.string().min(10).max(128),role:z.enum(ROLES)})
 resourcesRouter.get('/users',requireAdmin,async(_req,res,next)=>{
   try{const [rows]=await db().execute('SELECT id,full_name AS name,email,role,is_active AS isActive,created_at AS createdAt FROM users ORDER BY created_at DESC');res.json({data:rows})}catch(e){next(e)}
 })
@@ -58,7 +59,7 @@ resourcesRouter.patch('/users/:id/active',requireAdmin,async(req,res,next)=>{
 })
 
 // Students
-const studentSchema=z.object({studentNumber:z.string().trim().min(1).max(30),firstName:z.string().trim().min(1).max(100),lastName:z.string().trim().min(1).max(100),email:z.email().nullable().optional(),phone:z.string().trim().max(30).nullable().optional(),status:z.enum(['active','suspended','graduated']).default('active'),classId:z.number().int().positive().nullable().optional(),userId:z.number().int().positive().nullable().optional(),guardianUserId:z.number().int().positive().nullable().optional()})
+const studentSchema=z.object({studentNumber:z.string().trim().min(1).max(30),firstName:z.string().trim().min(1).max(100),lastName:z.string().trim().min(1).max(100),email:normalizedEmail.nullable().optional(),phone:z.string().trim().max(30).nullable().optional(),status:z.enum(['active','suspended','graduated']).default('active'),classId:z.number().int().positive().nullable().optional(),userId:z.number().int().positive().nullable().optional(),guardianUserId:z.number().int().positive().nullable().optional()})
 const studentSelect=`SELECT s.id,s.student_number AS studentNumber,s.first_name AS firstName,s.last_name AS lastName,s.email,s.phone,s.status,s.class_id AS classId,c.name AS className,c.grade_level AS grade,s.created_at AS createdAt FROM students s LEFT JOIN classes c ON c.id=s.class_id`
 resourcesRouter.get('/students',requireRoles('super_admin','school_admin','teacher','student','parent'),async(req,res,next)=>{
   try{
@@ -85,7 +86,7 @@ resourcesRouter.delete('/students/:id',requireAdmin,async(req,res,next)=>{
 })
 
 // Teachers
-const teacherSchema=z.object({employeeNumber:z.string().trim().min(1).max(30),firstName:z.string().trim().min(1).max(100),lastName:z.string().trim().min(1).max(100),email:z.email().nullable().optional(),phone:z.string().trim().max(30).nullable().optional(),specialization:z.string().trim().max(120).nullable().optional(),status:z.enum(['active','on_leave','inactive']).default('active'),userId:z.number().int().positive().nullable().optional()})
+const teacherSchema=z.object({employeeNumber:z.string().trim().min(1).max(30),firstName:z.string().trim().min(1).max(100),lastName:z.string().trim().min(1).max(100),email:normalizedEmail.nullable().optional(),phone:z.string().trim().max(30).nullable().optional(),specialization:z.string().trim().max(120).nullable().optional(),status:z.enum(['active','on_leave','inactive']).default('active'),userId:z.number().int().positive().nullable().optional()})
 const teacherSelect='SELECT id,employee_number AS employeeNumber,first_name AS firstName,last_name AS lastName,email,phone,specialization,status,created_at AS createdAt FROM teachers'
 resourcesRouter.get('/teachers',requireRoles('super_admin','school_admin','teacher'),async(_req,res,next)=>{try{const [rows]=await db().execute(`${teacherSelect} ORDER BY created_at DESC`);res.json({data:rows})}catch(e){next(e)}})
 resourcesRouter.post('/teachers',requireAdmin,async(req,res,next)=>{
