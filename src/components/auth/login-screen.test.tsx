@@ -31,7 +31,7 @@ describe('LoginScreen',()=>{
     const fetchMock=vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response(JSON.stringify({needsSetup:false}),{status:200}))
     vi.stubGlobal('fetch',fetchMock)
     render(<LoginScreen/>)
-    expect(await screen.findByRole('alert')).toHaveTextContent('offline')
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذر الاتصال بخادم مدار المحلي')
     fireEvent.click(screen.getByRole('button',{name:'إعادة المحاولة'}))
     expect(await screen.findByText('تسجيل الدخول')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)

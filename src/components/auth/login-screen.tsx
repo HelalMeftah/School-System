@@ -15,7 +15,7 @@ export function LoginScreen(){
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
   const checkSetup=useCallback(async()=>{setMode('loading');setError('');try{const result=await api.setupStatus();setMode(result.needsSetup?'setup':'login')}catch(e){setMode('error');setError(e instanceof Error?e.message:'تعذر الاتصال بالخادم.')}},[])
-  useEffect(()=>{void checkSetup()},[checkSetup])
+  useEffect(()=>{let cancelled=false;api.setupStatus().then(result=>{if(!cancelled)setMode(result.needsSetup?'setup':'login')}).catch((e:unknown)=>{if(!cancelled){setMode('error');setError(e instanceof Error?e.message:'تعذر الاتصال بالخادم.')}});return()=>{cancelled=true}},[])
   const submit=async(event:FormEvent)=>{
     event.preventDefault();if(busy)return;setError('')
     if(mode==='setup'&&password!==confirm){setError('كلمتا المرور غير متطابقتين.');return}
