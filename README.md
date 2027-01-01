@@ -5,7 +5,8 @@ Arabic-first (RTL) school-management system, available as a **standalone Windows
 ## Windows desktop app (recommended for a single computer)
 Download/run **`Madar-Setup.exe`** (Windows 10/11 x64, no Node.js needed). Data is stored locally in SQLite under `%APPDATA%\Madar\`, survives updates and normal uninstall, with automatic daily/on-close backups plus manual backup/restore inside the app (Settings section, admin only).
 
-Arabic guide: [docs/DESKTOP-AR.md](docs/DESKTOP-AR.md)
+Arabic guide: [docs/DESKTOP-AR.md](docs/DESKTOP-AR.md)  
+Login and permissions guide: [docs/LOGIN-AR.md](docs/LOGIN-AR.md)
 
 Build it yourself:
 ```bash
